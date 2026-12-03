@@ -25,9 +25,9 @@
 
 > Part of the [wkd](https://wkdsteve.github.io/wkd/) family — see this plugin's [page](https://wkdsteve.github.io/wkd/p/dap/) on the site.
 
-A config layer on top of [nvim-dap](https://github.com/mfussenegger/nvim-dap)
-that registers adapters and launch configurations for eleven targets, so that
-`opts = {}` is a working debugger rather than the start of an afternoon.
+A config layer on top of [nvim-dap](https://github.com/mfussenegger/nvim-dap): it
+registers adapters and launch configurations for eleven targets, so `opts = {}`
+already gives a working debugger.
 
 ---
 
