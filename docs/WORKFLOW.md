@@ -1,9 +1,9 @@
 # Workflow — getting real use out of dap.nvim day to day
 
 Every feature here is documented on its own elsewhere
-([FEATURES/](FEATURES/README.md), [BINDINGS.md](BINDINGS.md)). This is the
-different question: once a debug session is actually running, how do the
-pieces combine, and where does this particular config layer surprise you.
+([FEATURES/](FEATURES/README.md), [BINDINGS.md](BINDINGS.md)). This page
+shows how the pieces are used together once a debug session is running, and
+which behaviours of this config layer are easy to miss.
 
 ## Before the first session: `:checkhealth wkddap`, not trial and error
 
