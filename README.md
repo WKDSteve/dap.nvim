@@ -13,7 +13,7 @@
 / /_/ / /_/ / /_/ /
 \__,_/\__,_/ .___/
           /_/
-    adapters & launch configs for nvim-dap, batteries included
+    adapters & launch configs for nvim-dap
 ```
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

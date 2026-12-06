@@ -1,4 +1,4 @@
-*wkddap.txt*  Adapters & launch configs for nvim-dap, batteries included
+*wkddap.txt*  Adapters & launch configs for nvim-dap
 
                                                        *wkddap* *dap.nvim*
 
