@@ -26,44 +26,9 @@ function M.setup(opts, which_key)
   local prefix = opts.prefix
 
   local keymap = require("lib.nvim.bindings.keymap")
-  local count = require("lib.nvim.count")
-
-  --- Wrap an nvim-dap step function so a count prefix (`3<leader>ds`) issues
-  --- its steps one at a time, each only after the adapter confirms via the
-  --- `event_stopped` DAP event that the thread actually stopped from the
-  --- previous one. A naive `for i = 1, count do fn() end` is invalid per the
-  --- DAP spec: a step request while the thread is still running is not
-  --- allowed.
-  ---
-  --- The chaining itself lives in `lib.nvim.count.chain`, generalized out of
-  --- the version that used to sit here -- the cap, the cleanup on session end,
-  --- and the "no listener at all without a count" fast path are its behavior
-  --- now, not this file's. What stays here is the only part that is actually
-  --- about DAP: which events mean "done" and "gone".
-  ---@internal
-  ---@param step_fn fun(opts?: table) dap.step_over, dap.step_into, or dap.step_out
-  ---@param name string unique suffix for the listener key (one chain per step kind)
-  ---@return fun() rhs for the keymap
-  local function counted_step(step_fn, name)
-    return function()
-      count.chain({
-        action = step_fn,
-        subscribe = function(advance, abort)
-          local key = "wkddap.counted_step." .. name
-          dap.listeners.after.event_stopped[key] = advance
-          -- If the session ends before the chain finishes, don't leave a
-          -- listener waiting for a stop event that will never come.
-          dap.listeners.after.event_terminated[key] = abort
-          dap.listeners.after.event_exited[key] = abort
-          return function()
-            dap.listeners.after.event_stopped[key] = nil
-            dap.listeners.after.event_terminated[key] = nil
-            dap.listeners.after.event_exited[key] = nil
-          end
-        end,
-      })
-    end
-  end
+  -- A count prefix (`5<leader>ds`) is nvim-dap's own: `Session:_step` reads `vim.v.count1` and waits for each
+  -- `stopped` event before the next step (nvim-dap dc69846, 0.4.0). The step functions are bound as they are; a
+  -- second chain here would send its steps while nvim-dap's are still running.
 
   --- The active UI provider (nvim-dap-view or nvim-dap-ui).
   ---@return table
@@ -97,17 +62,17 @@ function M.setup(opts, which_key)
       continue = { default = prefix .. "c", rhs = dap.continue, desc = "Continue" },
       step_over = {
         default = prefix .. "s",
-        rhs = counted_step(dap.step_over, "step_over"),
+        rhs = dap.step_over,
         desc = "Step Over",
       },
       step_into = {
         default = prefix .. "i",
-        rhs = counted_step(dap.step_into, "step_into"),
+        rhs = dap.step_into,
         desc = "Step Into",
       },
       step_out = {
         default = prefix .. "o",
-        rhs = counted_step(dap.step_out, "step_out"),
+        rhs = dap.step_out,
         desc = "Step Out",
       },
       terminate = { default = prefix .. "t", rhs = dap.terminate, desc = "Terminate" },

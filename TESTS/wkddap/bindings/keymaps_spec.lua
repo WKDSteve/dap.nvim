@@ -7,8 +7,7 @@
 local keymaps = require("wkddap.bindings.keymaps")
 
 --- A minimal but complete nvim-dap stand-in: every field keymaps.setup()
---- references, either directly as an rhs or inside the counted_step/listener
---- wiring.
+--- references as an rhs.
 local function fake_dap()
   return {
     continue = function() end,
@@ -149,5 +148,33 @@ describe("wkddap.bindings.keymaps.setup()", function()
 
     assert.are.equal("<leader>zr", found.lhs)
     assert.is_true(found.bound)
+  end)
+
+  -- nvim-dap counts a step itself (`Session:_step` reads `vim.v.count1`, nvim-dap dc69846): the keymap has to reach
+  -- it once, with the count still set, and must not chain steps of its own beside nvim-dap's.
+  it("a counted step reaches nvim-dap once, with the count, and no chain of its own", function()
+    local dap = package.loaded["dap"]
+    local seen = {}
+    for _, name in ipairs({ "step_over", "step_into", "step_out" }) do
+      dap[name] = function()
+        seen[#seen + 1] = { name = name, count1 = vim.v.count1 }
+      end
+    end
+    keymaps.setup({ prefix = "gz" }, false)
+    local ok, err = pcall(function()
+      vim.api.nvim_feedkeys(vim.keycode("5gzs3gzi2gzo"), "x", false)
+    end)
+    for _, lhs in ipairs({ "gzs", "gzi", "gzo" }) do
+      pcall(vim.keymap.del, "n", lhs)
+    end
+    assert.is_true(ok, tostring(err))
+    assert.are.same({
+      { name = "step_over", count1 = 5 },
+      { name = "step_into", count1 = 3 },
+      { name = "step_out", count1 = 2 },
+    }, seen)
+    for event, listeners in pairs(dap.listeners.after) do
+      assert.are.same({}, vim.tbl_keys(listeners), "no listener of dap.nvim on " .. event)
+    end
   end)
 end)

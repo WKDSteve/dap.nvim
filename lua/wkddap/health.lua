@@ -45,7 +45,6 @@ function M.check()
   -- and says so once, in a warning that has long scrolled by when the user
   -- gets here.
   check_require("lib.nvim.bindings.keymap", "bindings.keymap (default keymaps)", "error", advice)
-  check_require("lib.nvim.count", "count (counted step keymaps)", "error", advice)
 
   -- ── ui.nvim dependency ────────────────────────────────────────────────────
   vim.health.start("dap.nvim: ui.nvim")

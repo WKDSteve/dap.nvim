@@ -22,39 +22,22 @@ does, so the fallback and the note are gone.)
 that call is wrapped in `pcall` so a missing nvim-dap only skips keymaps
 instead of aborting the rest of `setup()`.
 
-## Counted step chaining
+## Counted steps
 
 - **Tab:** true
-- **Module:** `lua/wkddap/bindings/keymaps/init.lua` (`counted_step`), on
-  top of `lib.nvim.count.chain`
+- **Module:** `lua/wkddap/bindings/keymaps/init.lua`
 - **Keymaps:** `<leader>ds` / `<leader>di` / `<leader>do`
 
-Step Over/Into/Out honor `vim.v.count1`, so `5<leader>ds` steps over five
-times — but the DAP spec forbids firing a new step request while the thread
-is still running from a previous one, so a naive `for i=1,count do fn() end`
-would desync from the adapter's actual state.
+Step Over/Into/Out take a count: `5<leader>ds` steps over five times. The
+counting is nvim-dap's own (since nvim-dap 0.4.0): its `step_over`/`step_into`/
+`step_out` read `vim.v.count1` and send each further step only after the
+adapter reported the previous one as `stopped`, as the DAP spec requires. The
+keymaps bind these functions as they are.
 
-Instead, a count > 1 registers a listener on
-`dap.listeners.after.event_stopped`: the first step fires immediately, and
-each subsequent one only fires after the adapter confirms (via the DAP
-`stopped` event) that the previous step actually landed. The chain is capped
-at 1000 so a mistyped count can't queue an unbounded sequence, and listeners
-are torn down on `event_terminated`/`event_exited` so a session ending
-mid-chain doesn't leave a dangling listener waiting for a stop event that
-will never come.
-
-With no count (the common case) this calls the step function directly and
-registers no listener at all — zero overhead over calling `dap.step_over()`
-straight.
-
-**The chaining itself moved to `lib.nvim.count.chain` (2026-08-24)**, having
-been generalized out of the version that used to live here — the cap, the
-teardown, the no-count fast path and the refusal to advance after an abort
-are its behavior now. What stays in this plugin is the only DAP-specific
-part: which events mean "the previous one finished" and "the thing being
-driven went away". The pattern was worth hoisting because it is not really
-about debugging — anything whose completion arrives as an event rather than
-a return has the same problem.
+(Until 2026-12 dap.nvim chained the steps itself on top of
+`lib.nvim.count.chain`. Beside nvim-dap's own counting that sent its steps
+while nvim-dap's were still running; nvim-dap rejected them with "No stopped
+threads", so the chain was dead weight at best.)
 
 ## Pre-filled breakpoint prompts
 
