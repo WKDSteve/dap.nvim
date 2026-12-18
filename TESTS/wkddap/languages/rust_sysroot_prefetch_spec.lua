@@ -1,8 +1,7 @@
---- The Rust sysroot lookup after a `:cd`: `setup()` registers a DirChanged
---- autocmd that looks up `rustc --print sysroot` for the new directory in the
---- background, at most one lookup per directory, and a session start that
---- races the lookup waits for it inside nvim-dap's coroutine instead of
---- blocking the editor or starting rustc a second time.
+--- The Rust sysroot lookup: `setup()` starts nothing and registers FileType and DirChanged autocmds. The first Rust
+--- buffer, and a `:cd` into a Cargo project, look up `rustc --print sysroot` for the directory in the background, at
+--- most one lookup per directory, and a session start that races the lookup waits for it inside nvim-dap's coroutine
+--- instead of blocking the editor or starting rustc a second time.
 ---
 --- rustc is never run: vim.system is a stand-in whose processes end only when
 --- the spec says so, and whose wait() throws -- a session start that blocks
@@ -28,6 +27,10 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
   ---@param sysroot string
   local function finish(i, sysroot)
     procs[i].on_exit({ code = 0, stdout = sysroot .. "\n", stderr = "" })
+  end
+
+  local function file_type_rust()
+    vim.api.nvim_exec_autocmds("FileType", { pattern = "rust", modeline = false })
   end
 
   local function dir_changed(dir)
@@ -109,7 +112,10 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
   it("looks up the sysroot of the new directory in the background after a :cd", function()
     local rust = reload()
     assert.is_true(rust.setup())
-    assert.are.equal(1, #procs, "setup looks up the directory it ran in")
+    assert.are.equal(0, #procs, "setup() itself starts no process")
+
+    file_type_rust()
+    assert.are.equal(1, #procs, "the first Rust buffer looks up the directory")
 
     dir_changed(dirs.b .. "/src")
     assert.are.equal(2, #procs, "the :cd starts a lookup for the new directory")
@@ -120,6 +126,25 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
     finish(1, "/toolchains/a")
     finish(2, "/toolchains/b")
     assert.is_true(rust.sysroot_settled())
+  end)
+
+  it("starts one lookup for the first Rust buffer, not one per buffer", function()
+    local rust = reload()
+    rust.setup()
+    file_type_rust()
+    file_type_rust()
+    assert.are.equal(1, #procs)
+    finish(1, "/toolchains/a")
+    file_type_rust()
+    assert.are.equal(1, #procs, "the answer for this directory is cached")
+  end)
+
+  it("starts nothing for a Rust buffer when rustc is not installed", function()
+    rustc_present = false
+    local rust = reload()
+    rust.setup()
+    file_type_rust()
+    assert.are.equal(0, #procs)
   end)
 
   it("starts nothing after a :cd when rustc is not installed", function()
@@ -134,12 +159,13 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
     local rust = reload()
     rust.setup()
     dir_changed(dirs.plain)
-    assert.are.equal(1, #procs, "only the lookup of setup()")
+    assert.are.equal(0, #procs)
   end)
 
   it("starts no second lookup for the same directory", function()
     local rust = reload()
     rust.setup()
+    file_type_rust()
     dir_changed(dirs.a)
     assert.are.equal(1, #procs, "a lookup for this directory is already running")
 
@@ -152,6 +178,7 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
     local rust = reload()
     rust.setup()
     rust.load()
+    file_type_rust()
     dir_changed(dirs.b)
     assert.are.equal(2, #procs)
 

@@ -33,8 +33,9 @@ return {
     process_net = "error",
   },
   guard_allow = {
-    -- rust.setup() runs `rustc --print sysroot` to locate lldb_lookup.py (languages/adapter_setup_spec.lua);
-    -- it is real, intended behaviour of the plugin and degrades when rustc is missing.
+    -- the first Rust event (FileType rust, :cd into a Cargo project) and a session start run `rustc --print sysroot` to
+    -- locate lldb_lookup.py (languages/rust_sysroot_prefetch_spec.lua); rust.setup() itself starts nothing. It is real,
+    -- intended behaviour of the plugin and degrades when rustc is missing.
     -- The feature sheets (TESTS/wkddap/sheets_spec.lua) run each sheet in a child editor.
     spawn = { "rustc", "nvim" },
   },

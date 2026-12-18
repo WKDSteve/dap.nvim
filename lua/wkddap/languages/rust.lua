@@ -99,8 +99,8 @@ end
 ---Warm the cache for the current directory in the background.
 ---
 ---`initCommands` below needs the sysroot to point LLDB at Rust's
----pretty-printers. Prefetching it when the language module loads, and again
----after every `:cd` (see M.setup), means the value is virtually always there by
+---pretty-printers. Prefetching it on the first Rust buffer and again
+---after every `:cd` into a Cargo project (see M.setup), means the value is virtually always there by
 ---the time a session actually starts; the session start only waits for the
 ---race where it is not.
 ---@return nil
@@ -177,7 +177,10 @@ function M.setup()
       },
     }
 
-  prefetch_sysroot()
+  -- Nothing starts here: warming up in setup() would cost every start with
+  -- `languages = { "rust" }` a rustc process, Rust file or not. The lookup runs on
+  -- the first Rust event instead (FileType rust, or a :cd into a Cargo project);
+  -- prefetch_sysroot() skips a directory that is cached or already looking up.
   -- The cache is per directory: after a `:cd` into another project the first
   -- session there would otherwise have to wait for rustc. Registering the
   -- autocmd starts nothing; the lookup runs when the directory changes, and
@@ -185,8 +188,17 @@ function M.setup()
   -- time (process creation is synchronous on Windows), which a `:cd` into
   -- any other directory -- or every buffer switch under 'autochdir' -- should
   -- not pay. A session started elsewhere asks rustc without blocking.
+  local group = vim.api.nvim_create_augroup("WkdDapRustSysroot", { clear = true })
+  vim.api.nvim_create_autocmd("FileType", {
+    group = group,
+    pattern = "rust",
+    desc = "Look up rustc's sysroot when the first Rust buffer opens",
+    callback = function()
+      prefetch_sysroot()
+    end,
+  })
   vim.api.nvim_create_autocmd("DirChanged", {
-    group = vim.api.nvim_create_augroup("WkdDapRustSysroot", { clear = true }),
+    group = group,
     desc = "Look up rustc's sysroot for the new Cargo project in the background",
     callback = function()
       local cwd = paths.workspace_root()
