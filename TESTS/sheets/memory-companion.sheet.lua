@@ -11,11 +11,6 @@ return {
     {
       lua = [[
         dofile("TESTS/sheets/_nvim_dap.lua")({ session = "memory", mason = { "codelldb" } })
-        -- The companion reports back over the editor's RPC server. A user's editor has one; the embedded child may
-        -- not, where the sandbox's $TMPDIR makes the socket path too long for a Unix socket (macOS: 104 bytes).
-        if vim.v.servername == "" and vim.fn.has("unix") == 1 then
-          vim.fn.serverstart("/tmp/dap-sheet-" .. vim.fn.getpid() .. ".sock")
-        end
         -- Notifications go to a list, as with a notification plugin (a long one would hold a hit-enter prompt).
         _G.notes = {}
         vim.notify = function(msg)
