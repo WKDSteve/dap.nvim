@@ -99,4 +99,8 @@ MIT — see [LICENSE](LICENSE).
 - [terminal.nvim](https://github.com/WKDSteve/terminal.nvim): With `terminal.enable`, dap.nvim starts the program of the debug adapter (`runInTerminal`) as a job of a named terminal.nvim terminal (`dap:<configuration name>`). ([picture](assets/graphs/pair/dap.nvim--terminal.nvim.png))
 - [ui.nvim](https://github.com/WKDSteve/ui.nvim): dap.nvim asks for the values of a breakpoint with `ui.kit.input` and builds its menu with `ui.contextmenu` of ui.nvim. ([picture](assets/graphs/pair/dap.nvim--ui.nvim.png))
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim): the shared base of the plugins.
+
+**Used by**
+
+- [ui.nvim](https://github.com/WKDSteve/ui.nvim): The right-click menu of ui.nvim shows a Debug row that loads dap.nvim and opens its menu only when picked with the entries of dap.nvim (`wkddap.integrations.menu`) when it is installed. ([picture](assets/graphs/pair/ui.nvim--dap.nvim.png))
 <!-- connections:end -->
