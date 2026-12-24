@@ -42,7 +42,7 @@ end
 
 describe('wkddap.languages program() prompts (kit.input completion="file")', function()
   before_each(function()
-    package.loaded["dap"] = { configurations = {} }
+    package.loaded["dap"] = { configurations = {}, ABORT = {} }
     package.loaded["ui.kit"] = {
       input = function(opts)
         _G.__captured_kit_input_opts = opts
@@ -128,7 +128,7 @@ describe('wkddap.languages program() prompts (kit.input completion="file")', fun
     )
 
     it(
-      ("%s configurations.%s[%d].program: <Esc> resolves like the old empty-string cancel"):format(
+      ("%s configurations.%s[%d].program: <Esc> aborts the run (dap.ABORT)"):format(
         case.mod,
         case.key,
         case.idx
@@ -158,11 +158,31 @@ describe('wkddap.languages program() prompts (kit.input completion="file")', fun
         vim.system = orig_system
 
         opts.on_cancel()
-        assert.are.equal(
-          expect(paths.normalize("")),
-          result(),
-          'cancel resolves the same as vim.fn.input\'s old Esc -> ""'
-        )
+        assert.are.equal(package.loaded["dap"].ABORT, result(), "a cancelled prompt starts nothing")
+      end
+    )
+
+    it(
+      ("%s configurations.%s[%d].program: a blank answer aborts the run"):format(
+        case.mod,
+        case.key,
+        case.idx
+      ),
+      function()
+        reload(case.mod).load()
+        local dap = package.loaded["dap"]
+        local program = dap.configurations[case.key][case.idx].program
+
+        local orig_system = vim.system
+        ---@diagnostic disable-next-line: duplicate-set-field
+        vim.system = function(_cmd, _opts, on_exit)
+          on_exit({ code = 0, signal = 0, stdout = "", stderr = "" })
+        end
+        local opts, result = start(program)
+        vim.system = orig_system
+
+        opts.on_submit("   ")
+        assert.are.equal(dap.ABORT, result())
       end
     )
   end

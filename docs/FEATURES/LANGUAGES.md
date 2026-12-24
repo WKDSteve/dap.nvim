@@ -40,6 +40,9 @@ host/port, breakpoint condition) via `ui.kit`, using nvim-dap's own
 `coroutine.wrap()`-based config resolution: the config function suspends with
 `coroutine.yield()` and the prompt's `on_submit`/`on_cancel` resumes it.
 
+Cancelling the executable (or DLL) prompt, or submitting it blank, starts no
+session: the config answers `dap.ABORT` and nvim-dap reports "Run aborted".
+
 ## Language adapter registry
 
 Tracks which languages are registered vs. enabled, resolves aliases before

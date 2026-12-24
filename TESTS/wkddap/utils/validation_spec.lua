@@ -36,6 +36,7 @@ describe("wkddap.utils.validation.pick_process()", function()
 
   describe("the returned coroutine's picker flow", function()
     before_each(function()
+      package.loaded["dap"] = { ABORT = {} }
       package.loaded["ui.kit"] = {
         select = function(opts)
           _G.__captured_select_opts = opts
@@ -44,6 +45,7 @@ describe("wkddap.utils.validation.pick_process()", function()
     end)
 
     after_each(function()
+      package.loaded["dap"] = nil
       package.loaded["ui.kit"] = nil
       _G.__captured_select_opts = nil
     end)
@@ -92,7 +94,7 @@ describe("wkddap.utils.validation.pick_process()", function()
       assert.are.equal(123, get_result())
     end)
 
-    it("resolves to nil when the picker is cancelled", function()
+    it("resolves to dap.ABORT when the picker is cancelled", function()
       local orig_system = vim.system
       ---@diagnostic disable-next-line: duplicate-set-field
       vim.system = function(_argv, _opts, on_exit)
@@ -104,7 +106,21 @@ describe("wkddap.utils.validation.pick_process()", function()
 
       _G.__captured_select_opts.on_cancel()
       assert.are.equal("dead", coroutine.status(outer))
-      assert.is_nil(get_result())
+      assert.are.equal(package.loaded["dap"].ABORT, get_result())
+    end)
+
+    it("resolves to dap.ABORT for a chosen line without a pid", function()
+      local orig_system = vim.system
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.system = function(_argv, _opts, on_exit)
+        on_exit({ code = 0, stdout = "123 nvim\n", stderr = "" })
+      end
+
+      local _, get_result = start()
+      vim.system = orig_system
+
+      _G.__captured_select_opts.on_select("no pid here")
+      assert.are.equal(package.loaded["dap"].ABORT, get_result())
     end)
 
     it("opens the picker with an empty list when the process listing fails", function()
@@ -160,7 +176,7 @@ describe("wkddap.utils.validation.pick_process()", function()
 
       _G.__captured_select_opts.on_cancel()
       assert.are.equal("dead", coroutine.status(outer))
-      assert.is_nil(get_result())
+      assert.are.equal(package.loaded["dap"].ABORT, get_result())
     end)
   end)
 end)

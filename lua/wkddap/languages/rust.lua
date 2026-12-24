@@ -4,6 +4,7 @@
 
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
+local validation = require("wkddap.utils.validation")
 local executable = require("wkddap.utils.executable")
 local exit_code = require("wkddap.utils.exit_code")
 local notify = require("wkddap.utils.notify")
@@ -240,10 +241,10 @@ function M.load()
             coroutine.resume(co, input)
           end,
           on_cancel = function()
-            coroutine.resume(co, "")
+            coroutine.resume(co, nil)
           end,
         })
-        return paths.normalize(coroutine.yield())
+        return validation.program_path(coroutine.yield())
       end,
       cwd = "${workspaceFolder}",
       stopOnEntry = false,

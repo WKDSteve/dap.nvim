@@ -158,7 +158,8 @@ shows a prompt. This is transparent in normal use (`<Esc>` cancels cleanly),
 but it's why every prompt in this codebase wires `on_cancel` as carefully as
 `on_submit` — a picker that could dismiss without resuming the coroutine
 would leave the debug session launch hanging indefinitely instead of just
-failing.
+failing. In a launch configuration, resume a cancelled prompt with `dap.ABORT`:
+an empty string or `nil` is a value to nvim-dap, and the session starts anyway.
 
 ## Windows note: Mason binaries need the `.cmd` suffix, and dap.nvim handles it — once
 
