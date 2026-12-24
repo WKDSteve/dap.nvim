@@ -466,7 +466,9 @@ function M.render(page)
     end
     return signed_hex(page.offset + (r - 1) * per_row)
   end
-  local addr_width = #row_address(rows)
+  -- Either end can be the widest: a relative page below the base starts at
+  -- "-0x100" and ends at "-0x10".
+  local addr_width = math.max(#row_address(1), #row_address(rows))
   if page.address then
     addr_width = math.max(addr_width, 10) -- "0x" + at least 8 digits
   end

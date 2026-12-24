@@ -337,3 +337,26 @@ describe("wkddap.memory.format cursor mapping", function()
     assert.are.equal(7, bit)
   end)
 end)
+
+describe("wkddap.memory.format relative addresses below the base", function()
+  -- An opaque memoryReference, one page back: the first row's address is the
+  -- widest one and every data row must still start its cells in one column.
+  it("keeps the cells of every row under the layout's columns", function()
+    local bytes = {}
+    for i = 1, format.PAGE_SIZE do
+      bytes[i] = (i - 1) % 256
+    end
+    local r = format.render({
+      label = "&x",
+      mode = "hex",
+      offset = -format.PAGE_SIZE,
+      count = format.PAGE_SIZE,
+      bytes = bytes,
+    })
+    for _, index in ipairs({ 1, 16, 17, format.PAGE_SIZE }) do
+      local lnum, col = format.byte_to_position(r, index)
+      assert.are.equal(format.hex(bytes[index], 2), r.lines[lnum]:sub(col + 1, col + 2))
+      assert.are.equal(index, (format.position_to_byte(r, lnum, col)))
+    end
+  end)
+end)
