@@ -10,6 +10,19 @@ local composer = require("lib.nvim.bindings.usercmd.composer")
 
 local M = {}
 
+--- Everything after the subcommand, as typed. A condition, a log message or an
+--- expression is source text of the debuggee's language; `ctx.rest` is Neovim's
+--- argument split of it, which collapses runs of blanks and turns `\\` into `\`.
+---@param ctx table composer context
+---@return string
+local function typed_text(ctx)
+  local raw = ctx.raw and ctx.raw.args
+  if type(raw) ~= "string" then
+    return table.concat(ctx.rest, " ")
+  end
+  return raw:match("^%s*%S+%s+(.-)%s*$") or ""
+end
+
 --- Register the :Dap user command and all its subcommands.
 ---@return nil
 ---@see wkddap.bindings.keymaps
@@ -78,7 +91,7 @@ function M.setup()
         desc = "Conditional Breakpoint (condition, or prompts when omitted)",
         run = function(ctx)
           if #ctx.rest > 0 then
-            dap().set_breakpoint(table.concat(ctx.rest, " "))
+            dap().set_breakpoint(typed_text(ctx))
             return
           end
           require("wkddap.core.breakpoints").prompt_condition()
@@ -89,7 +102,7 @@ function M.setup()
         desc = "Log Point (message, or prompts when omitted)",
         run = function(ctx)
           if #ctx.rest > 0 then
-            dap().set_breakpoint(nil, nil, table.concat(ctx.rest, " "))
+            dap().set_breakpoint(nil, nil, typed_text(ctx))
             return
           end
           require("wkddap.core.breakpoints").prompt_log_point()
@@ -127,14 +140,14 @@ function M.setup()
         path = { "memory" },
         desc = "Memory View (address or expression, or prompts when omitted)",
         run = function(ctx)
-          require("wkddap.memory").open(table.concat(ctx.rest, " "))
+          require("wkddap.memory").open(typed_text(ctx))
         end,
       },
       {
         path = { "memory-window" },
         desc = "Memory View in a read-only companion window (second Neovim in its own terminal)",
         run = function(ctx)
-          require("wkddap.memory").open(table.concat(ctx.rest, " "), { companion = true })
+          require("wkddap.memory").open(typed_text(ctx), { companion = true })
         end,
       },
     },

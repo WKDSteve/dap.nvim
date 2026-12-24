@@ -81,6 +81,31 @@ describe("wkddap.bindings.usercmds", function()
     }, calls)
   end)
 
+  -- Source text of the debuggee's language: runs of blanks and backslashes
+  -- must arrive as typed (Neovim's argument split loses both).
+  it("hands a condition, a log message and an expression over as typed", function()
+    reload().setup()
+    local got = {}
+    package.loaded["dap"] = {
+      set_breakpoint = function(condition, _, message)
+        got[#got + 1] = condition or message
+      end,
+    }
+    package.loaded["wkddap.memory"] = {
+      open = function(target)
+        got[#got + 1] = target
+      end,
+    }
+    local condition = [[name == "a  b" and dir == "C:\\tmp"]]
+    vim.cmd("Dap conditional-breakpoint " .. condition)
+    vim.cmd("Dap log-point " .. condition)
+    vim.cmd("Dap memory " .. condition)
+    vim.cmd("Dap memory-window " .. condition)
+    package.loaded["dap"], package.loaded["wkddap.memory"] = nil, nil
+
+    assert.are.same({ condition, condition, condition, condition }, got)
+  end)
+
   it("does not register any subcommand outside the expected set", function()
     reload().setup()
     local completions = vim.fn.getcompletion("Dap ", "cmdline")
