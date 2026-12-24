@@ -245,7 +245,9 @@ end
 
 ---Parse what the user typed for one byte. Accepted: hex digits ("41", "0x41"),
 ---binary ("0b01000001", or a bare run of up to eight 0/1 digits in bits mode),
----decimal with a "d" prefix ("d65"), and a quoted character ("'A'").
+---decimal with a "d" prefix ("d65"), and a quoted character ("'A'"). Two hex
+---digits are always hex: "d5" is the byte 0xd5 the edit prompt shows, not
+---decimal 5 (which is "d05").
 ---@param text string|nil
 ---@param mode Dap.MemoryMode
 ---@return integer|nil value
@@ -263,7 +265,7 @@ function M.parse_byte(text, mode)
     value = to_number(s:sub(3):lower(), 16)
   elseif s:match("^0[bB][01]+$") then
     value = to_number(s:sub(3), 2)
-  elseif s:match("^[dD]%d+$") then
+  elseif s:match("^[dD]%d+$") and not s:match("^%x%x$") then
     value = to_number(s:sub(2), 10)
   elseif mode == "bits" and s:match("^[01]+$") and #s <= 8 then
     value = to_number(s, 2)

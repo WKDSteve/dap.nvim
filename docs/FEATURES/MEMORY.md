@@ -141,7 +141,8 @@ place of the rows and as a warning — never a traceback.
 | `q` / `<Esc>` | Close |
 
 The edit prompt accepts `41`, `0x41`, `0b01000001`, `d65` (decimal) and
-`'A'`; in bits mode a bare run of 0/1 (`01000001`) is binary.
+`'A'`; in bits mode a bare run of 0/1 (`01000001`) is binary. Two hex digits
+are always hex: `d5` is the byte 0xd5, decimal 5 is `d05`.
 
 ## Companion window (second monitor)
 
