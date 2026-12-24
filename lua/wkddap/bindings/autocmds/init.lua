@@ -1,14 +1,21 @@
 ---@module 'wkddap.bindings.autocmds'
---- Cursorline toggle while the nvim-dap-ui window is open.
+--- Cursorline in the nvim-dap-ui windows.
 ---
---- Only nvim-dap-ui emits the `DapUIWindowOpen`/`DapUIWindowClose` User events,
---- so these autocmds are inert when the default nvim-dap-view provider is active.
+--- nvim-dap-ui sends no event when it opens or closes its windows, so the option is set when one of its
+--- buffers is shown in a window. It is window-local and goes away with the window. The windows of the
+--- default nvim-dap-view provider are left alone, except where it shows the `dap-repl` buffer.
 
 local autocmd = require("lib.nvim.bindings.autocmd")
 
 local M = {}
 
---- Register the cursorline-toggle autocmds, if enabled.
+---@param filetype string
+---@return boolean
+local function is_panel_filetype(filetype)
+  return filetype == "dap-repl" or vim.startswith(filetype, "dapui_")
+end
+
+--- Register the cursorline autocmd, if enabled.
 ---@param opts Dap.AutocmdOptions
 ---@return nil
 function M.setup(opts)
@@ -22,20 +29,13 @@ function M.setup(opts)
   -- autocmds if setup() ever re-runs.
   local group = vim.api.nvim_create_augroup("DapNvimAuto", { clear = true })
 
-  autocmd.create("User", function()
-    vim.wo.cursorline = true
+  autocmd.create("BufWinEnter", function(args)
+    if is_panel_filetype(vim.bo[args.buf].filetype) then
+      vim.api.nvim_set_option_value("cursorline", true, { scope = "local", win = 0 })
+    end
   end, {
     group = group,
-    pattern = "DapUIWindowOpen",
-    desc = "Enable cursorline while DAP UI is open",
-  })
-
-  autocmd.create("User", function()
-    vim.wo.cursorline = false
-  end, {
-    group = group,
-    pattern = "DapUIWindowClose",
-    desc = "Disable cursorline when DAP UI closes",
+    desc = "Enable cursorline in the nvim-dap-ui windows",
   })
 end
 

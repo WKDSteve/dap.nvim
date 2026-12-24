@@ -3,7 +3,7 @@
 -- a second Neovim, the child attaches through dap.nvim's own prompts). With the session stopped: the panel is the one
 -- window of nvim-dap-view (not nvim-dap-ui's several), `:Dap toggle-ui` closes and opens it again, `:Dap eval` adds the
 -- word under the cursor to the watch list instead of opening a float, and opening and closing the panel does not touch
--- `cursorline` (the `DapUIWindowOpen` autocmd is a no-op here, only nvim-dap-ui fires it). `ui.dap_view` reaches
+-- `cursorline` (the cursorline autocmd matches nvim-dap-ui's buffers only). `ui.dap_view` reaches
 -- nvim-dap-view's setup unchanged. nvim-dap, nvim-dap-view and osv come from this machine (TESTS/sheets/_helpers.lua
 -- `add_live`): no `feature`, a skip on the hosted CI.
 return {

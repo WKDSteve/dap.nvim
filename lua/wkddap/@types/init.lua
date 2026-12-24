@@ -40,7 +40,7 @@
 ---@field enable boolean Register a which-key group label for the keymap prefix
 
 ---@class Dap.AutocmdOptions
----@field enable boolean Enable default autocommands (DAP UI cursorline toggle)
+---@field enable boolean Enable default autocommands (cursorline in the dap-ui windows)
 
 ---@class Dap.MenuOptions
 ---@field enable boolean Provide context-menu entries via integrations/menu.lua. Default true.

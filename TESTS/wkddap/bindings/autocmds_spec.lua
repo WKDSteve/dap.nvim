@@ -1,7 +1,6 @@
---- Covers wkddap.bindings.autocmds.setup(): the enable gate, and that the
---- registered autocmds actually toggle 'cursorline' on the User events
---- nvim-dap-ui emits -- fired directly via nvim_exec_autocmds rather than a
---- real dap-ui session.
+--- Covers wkddap.bindings.autocmds.setup(): the enable gate, and that 'cursorline' is set in a window
+--- showing a buffer of nvim-dap-ui. The windows are opened the way dapui's layout does it (split, then
+--- the buffer into the current window), without nvim-dap-ui itself.
 
 local autocmds = require("wkddap.bindings.autocmds")
 
@@ -19,23 +18,41 @@ describe("wkddap.bindings.autocmds.setup()", function()
     assert.is_false(augroup_exists("DapNvimAuto"))
   end)
 
-  it("creates the augroup with both User autocmds when enabled", function()
-    autocmds.setup({ enable = true })
-    assert.is_true(augroup_exists("DapNvimAuto"))
+  --- Show a new buffer of `filetype` in a new split, as dapui's layout does, and return the window.
+  local function open_panel(filetype)
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[buf].filetype = filetype
+    vim.cmd("split")
+    vim.api.nvim_set_current_buf(buf)
+    return vim.api.nvim_get_current_win()
+  end
 
-    local cmds = vim.api.nvim_get_autocmds({ group = "DapNvimAuto" })
-    assert.are.equal(2, #cmds)
+  local function cursorline(win)
+    return vim.api.nvim_get_option_value("cursorline", { win = win })
+  end
+
+  it("enables cursorline in the dap-ui windows and leaves the source window alone", function()
+    autocmds.setup({ enable = true })
+
+    local source = vim.api.nvim_get_current_win()
+    vim.wo[source].cursorline = false
+
+    for _, filetype in ipairs({ "dapui_scopes", "dapui_console", "dap-repl" }) do
+      local win = open_panel(filetype)
+      assert.is_true(cursorline(win), filetype)
+      vim.api.nvim_win_close(win, true)
+    end
+
+    assert.is_false(cursorline(source))
   end)
 
-  it("enables cursorline on DapUIWindowOpen and disables it on DapUIWindowClose", function()
+  it("leaves cursorline alone for any other buffer", function()
     autocmds.setup({ enable = true })
-
     vim.wo.cursorline = false
-    vim.api.nvim_exec_autocmds("User", { pattern = "DapUIWindowOpen" })
-    assert.is_true(vim.wo.cursorline)
 
-    vim.api.nvim_exec_autocmds("User", { pattern = "DapUIWindowClose" })
-    assert.is_false(vim.wo.cursorline)
+    local win = open_panel("lua")
+    assert.is_false(cursorline(win))
+    vim.api.nvim_win_close(win, true)
   end)
 
   it("re-running setup() clears the group instead of stacking duplicate autocmds", function()
@@ -43,6 +60,6 @@ describe("wkddap.bindings.autocmds.setup()", function()
     autocmds.setup({ enable = true })
 
     local cmds = vim.api.nvim_get_autocmds({ group = "DapNvimAuto" })
-    assert.are.equal(2, #cmds)
+    assert.are.equal(1, #cmds)
   end)
 end)
