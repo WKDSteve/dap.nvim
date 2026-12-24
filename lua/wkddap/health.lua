@@ -26,7 +26,7 @@ function M.check()
   if vim.g.loaded_wkddap then
     vim.health.ok("plugin loaded (vim.g.loaded_wkddap = " .. tostring(vim.g.loaded_wkddap) .. ")")
   else
-    vim.health.info("plugin not yet initialized — call require('dap').setup()")
+    vim.health.info("plugin not yet initialized — call require('wkddap').setup()")
   end
 
   -- ── lib.nvim dependency ───────────────────────────────────────────────────
