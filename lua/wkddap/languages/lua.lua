@@ -50,7 +50,9 @@ function M.load()
           title = "Host [127.0.0.1]: ",
           default = "127.0.0.1",
           on_submit = function(input)
-            coroutine.resume(co, input)
+            -- An emptied line means the default the title announces.
+            local host = vim.trim(input or "")
+            coroutine.resume(co, host ~= "" and host or "127.0.0.1")
           end,
           on_cancel = function()
             coroutine.resume(co, "127.0.0.1")
