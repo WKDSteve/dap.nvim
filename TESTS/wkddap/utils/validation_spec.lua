@@ -120,6 +120,26 @@ describe("wkddap.utils.validation.pick_process()", function()
       assert.are.same({}, _G.__captured_select_opts.items)
     end)
 
+    it("does not offer half a process list when the listing was killed", function()
+      -- libuv: a process that a signal ended has code 0, the signal, and the output so far.
+      local orig_system, orig_notify = vim.system, vim.notify
+      local said = {}
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.notify = function(msg)
+        said[#said + 1] = msg
+      end
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.system = function(_argv, _opts, on_exit)
+        on_exit({ code = 0, signal = 9, stdout = "  PID COMMAND\n  123 nvim\n  45", stderr = "" })
+      end
+
+      start()
+      vim.system, vim.notify = orig_system, orig_notify
+
+      assert.are.same({}, _G.__captured_select_opts.items)
+      assert.is_truthy(table.concat(said, "\n"):find("exited 137", 1, true))
+    end)
+
     it("opens the picker with an empty list when the listing tool cannot be spawned", function()
       -- vim.system throws ENOENT for a command that does not exist (`ps` on
       -- a Windows box without one); the picker must still open (and cancel)

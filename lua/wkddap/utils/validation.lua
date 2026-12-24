@@ -2,6 +2,7 @@
 --- Process picker for attach-mode debugging, used by the JS/TS "Attach" config.
 
 local cross = require("lib.nvim.cross")
+local exit_code = require("wkddap.utils.exit_code")
 local notify = require("wkddap.utils.notify")
 
 local M = {}
@@ -83,12 +84,16 @@ function M.pick_process()
     -- an empty picker, which cancels and resumes with nil.
     local ok, err = pcall(vim.system, argv, { text = true }, function(res)
       local items = {}
-      if res.code == 0 then
+      local code = exit_code(res)
+      if code == 0 then
         items = M.parse_process_list(res.stdout)
       end
       -- vim.system callbacks run off the main loop; the picker touches
       -- Neovim state and must be scheduled.
       vim.schedule(function()
+        if code ~= 0 then
+          notify.warn(("process listing (%s) exited %d"):format(argv[1], code))
+        end
         open_picker(items)
       end)
     end)
