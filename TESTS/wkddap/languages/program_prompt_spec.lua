@@ -167,6 +167,30 @@ describe('wkddap.languages program() prompts (kit.input completion="file")', fun
     )
   end
 
+  it('zig configurations.zig[2].program: says so when a signal ended "zig build"', function()
+    local lang = reload("zig")
+    lang.load()
+    local program = package.loaded["dap"].configurations.zig[2].program
+
+    local orig_system, orig_notify = vim.system, vim.notify
+    local warned
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.notify = function(msg)
+      warned = msg
+    end
+    -- libuv: a process that a signal ended has code 0 and the signal.
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.system = function(_cmd, _opts, on_exit)
+      on_exit({ code = 0, signal = 9, stdout = "", stderr = "" })
+      return {}
+    end
+    local opts = start(program)
+    vim.system, vim.notify = orig_system, orig_notify
+
+    assert.is_not_nil(opts, "kit.input was called")
+    assert.matches("zig build exited 137", warned)
+  end)
+
   it(
     'zig configurations.zig[2].program: still prompts when "zig build" cannot be spawned',
     function()

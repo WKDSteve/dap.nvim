@@ -38,7 +38,7 @@ lua/wkddap/
     keymaps/init.lua             default keymaps under the configurable prefix;
                                  also hands which-key the prefix group label
     autocmds/init.lua            DAP UI cursorline toggle
-  utils/                        notify, executable/Mason path + auto-install, path
+  utils/                        notify, exit code, executable/Mason path + auto-install, path
                                  helpers, validation
 ```
 

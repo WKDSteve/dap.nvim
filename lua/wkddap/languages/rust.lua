@@ -5,6 +5,7 @@
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
 local executable = require("wkddap.utils.executable")
+local exit_code = require("wkddap.utils.exit_code")
 local notify = require("wkddap.utils.notify")
 
 local M = {}
@@ -22,12 +23,12 @@ local sysroot_cache = {}
 ---@internal
 ---Store a successful lookup for `cwd`; a failure or empty answer stores nothing.
 ---@param cwd string
----@param res { code: integer, stdout: string|nil }
+---@param res { code: integer, signal: integer|nil, stdout: string|nil }
 ---@return nil
 local function remember_sysroot(cwd, res)
   -- vim.trim, not vim.fn.trim: this also runs from a vim.system callback,
   -- a fast-event context where Vimscript functions raise E5560.
-  local sysroot = res.code == 0 and res.stdout and vim.trim(res.stdout) or ""
+  local sysroot = exit_code(res) == 0 and res.stdout and vim.trim(res.stdout) or ""
   if sysroot ~= "" then
     sysroot_cache[cwd] = sysroot
   end

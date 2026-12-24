@@ -3,6 +3,7 @@
 
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
+local exit_code = require("wkddap.utils.exit_code")
 local notify = require("wkddap.utils.notify")
 
 local M = {}
@@ -106,9 +107,10 @@ function M.load()
               -- The old code discarded the exit status entirely and prompted
               -- regardless. That stays -- a failed build may still have left a
               -- previous binary worth debugging -- but it is no longer silent.
-              if res.code ~= 0 then
+              local code = exit_code(res)
+              if code ~= 0 then
                 notify.warn(
-                  "zig build exited " .. tostring(res.code) .. ": " .. vim.trim(res.stderr or "")
+                  "zig build exited " .. tostring(code) .. ": " .. vim.trim(res.stderr or "")
                 )
               end
               prompt()

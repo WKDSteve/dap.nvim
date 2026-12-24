@@ -109,6 +109,18 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
     vim.fn.delete(base, "rf")
   end)
 
+  it("does not remember the half answer of a rustc that was killed", function()
+    local rust = reload()
+    assert.is_true(rust.setup())
+    file_type_rust()
+    -- libuv: a process that a signal ended has code 0, the signal, and the output so far.
+    procs[1].on_exit({ code = 0, signal = 9, stdout = "/toolch", stderr = "" })
+
+    file_type_rust()
+    dir_changed(dirs.a)
+    assert.are.equal(2, #procs, "the directory is looked up again")
+  end)
+
   it("looks up the sysroot of the new directory in the background after a :cd", function()
     local rust = reload()
     assert.is_true(rust.setup())
