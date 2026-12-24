@@ -79,6 +79,7 @@ question each page answers.
 - [Health check](docs/health.md) — what `:checkhealth wkddap` verifies.
 - [Architecture](docs/architecture.md) — module layout and file responsibilities.
 - [Contributing](docs/CONTRIBUTING.md) — ground rules, project layout, and how to add a language.
+- [Glossary](docs/GLOSSARY.md) — the words this plugin uses, with references.
 - [Feedback](https://github.com/WKDSteve/dap.nvim/issues)
 
 `:help wkddap` is the same reference inside the editor.
