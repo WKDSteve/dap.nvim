@@ -12,4 +12,22 @@ describe("wkddap.health.check()", function()
       health.check()
     end)
   end)
+
+  -- `require("dap")` is nvim-dap, which has no setup(): the hint must name this
+  -- plugin's own module.
+  it("names this plugin's setup() when it has not run", function()
+    local orig, infos = vim.health.info, {}
+    vim.health.info = function(msg)
+      infos[#infos + 1] = msg
+    end
+    local ok, err = pcall(require("wkddap.health").check)
+    vim.health.info = orig
+    assert.is_true(ok, tostring(err))
+
+    local hint
+    for _, msg in ipairs(infos) do
+      hint = hint or msg:match("plugin not yet initialized.*")
+    end
+    assert.are.equal("plugin not yet initialized — call require('wkddap').setup()", hint)
+  end)
 end)
