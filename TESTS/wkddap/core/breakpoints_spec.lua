@@ -121,4 +121,107 @@ describe("wkddap.core.breakpoints", function()
       "condition history untouched by log point"
     )
   end)
+
+  -- The prompt stays open while another window is visited; nvim-dap sets a
+  -- breakpoint at the cursor of the current window.
+  for _, case in ipairs({
+    { name = "prompt_condition()", ask = breakpoints.prompt_condition },
+    { name = "prompt_log_point()", ask = breakpoints.prompt_log_point },
+  }) do
+    describe(case.name .. " answered from another window", function()
+      local asked_buf, asked_win, other_buf, other_win
+      local set_at, notes, real_notify
+
+      before_each(function()
+        vim.cmd("silent! only")
+        asked_buf = vim.api.nvim_create_buf(true, false)
+        vim.api.nvim_buf_set_lines(asked_buf, 0, -1, false, { "one", "two", "three", "two" })
+        other_buf = vim.api.nvim_create_buf(true, false)
+        vim.api.nvim_buf_set_lines(other_buf, 0, -1, false, { "a", "b", "c", "d", "e" })
+        asked_win = vim.api.nvim_get_current_win()
+        vim.api.nvim_win_set_buf(asked_win, asked_buf)
+        vim.api.nvim_win_set_cursor(asked_win, { 2, 1 })
+        vim.cmd("split")
+        other_win = vim.api.nvim_get_current_win()
+        vim.api.nvim_win_set_buf(other_win, other_buf)
+        vim.api.nvim_win_set_cursor(other_win, { 4, 0 })
+        vim.api.nvim_set_current_win(asked_win)
+
+        set_at = {}
+        package.loaded["dap"].set_breakpoint = function()
+          set_at[#set_at + 1] = ("%d:%d"):format(
+            vim.api.nvim_get_current_buf(),
+            vim.api.nvim_win_get_cursor(0)[1]
+          )
+        end
+        notes, real_notify = {}, vim.notify
+        vim.notify = function(msg)
+          notes[#notes + 1] = tostring(msg)
+        end
+
+        case.ask()
+        vim.api.nvim_set_current_win(other_win)
+      end)
+
+      after_each(function()
+        vim.notify = real_notify
+        vim.cmd("silent! only")
+        for _, buf in ipairs({ asked_buf, other_buf }) do
+          if vim.api.nvim_buf_is_valid(buf) then
+            vim.api.nvim_buf_delete(buf, { force = true })
+          end
+        end
+      end)
+
+      local function assert_undisturbed()
+        assert.are.equal(other_win, vim.api.nvim_get_current_win())
+        assert.are.equal(other_buf, vim.api.nvim_win_get_buf(other_win))
+        assert.are.same({ 4, 0 }, vim.api.nvim_win_get_cursor(other_win))
+      end
+
+      it("sets it on the line it was asked for and leaves the focus alone", function()
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({ asked_buf .. ":2" }, set_at)
+        assert.are.same({ 2, 1 }, vim.api.nvim_win_get_cursor(asked_win))
+        assert_undisturbed()
+      end)
+
+      it("follows the line when lines were added above it", function()
+        vim.api.nvim_buf_set_lines(asked_buf, 0, 0, false, { "new", "new" })
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({ asked_buf .. ":4" }, set_at)
+        assert_undisturbed()
+      end)
+
+      it("reaches the buffer when its window was closed", function()
+        vim.api.nvim_win_close(asked_win, true)
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({ asked_buf .. ":2" }, set_at)
+        assert_undisturbed()
+      end)
+
+      it("sets nothing and says so when the line was changed", function()
+        vim.api.nvim_buf_set_lines(asked_buf, 1, 2, false, { "other" })
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({}, set_at)
+        assert.is_truthy(table.concat(notes, "\n"):find("Breakpoint not set", 1, true))
+        case.ask()
+        assert.are.equal("x", _G.__captured_input_opts.default, "the text is offered again")
+      end)
+
+      it("sets nothing when the line was deleted, also when an equal one follows", function()
+        vim.api.nvim_buf_set_lines(asked_buf, 1, 3, false, {})
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({}, set_at)
+        assert.is_truthy(table.concat(notes, "\n"):find("Breakpoint not set", 1, true))
+      end)
+
+      it("sets nothing and says so when the buffer is gone", function()
+        vim.api.nvim_buf_delete(asked_buf, { force = true })
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({}, set_at)
+        assert.is_truthy(table.concat(notes, "\n"):find("Breakpoint not set", 1, true))
+      end)
+    end)
+  end
 end)
