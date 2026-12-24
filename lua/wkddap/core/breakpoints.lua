@@ -26,11 +26,10 @@
 --- open while another window is visited, and nvim-dap sets a breakpoint at the
 --- cursor of the current one.
 
+local hold = require("lib.nvim.buffer.hold")
 local notify = require("wkddap.utils.notify")
 
 local M = {}
-
-local ns = vim.api.nvim_create_namespace("wkddap.breakpoints.asked")
 
 ---Last non-empty values submitted this session, for the reuse case. Session
 ---state on purpose: a condition is about the run you are doing now, and
@@ -80,30 +79,20 @@ local function prefill(field, bufnr, lnum)
   return last[field] or ""
 end
 
----Remember a line. The returned function drops the mark and answers where the
----line is now: nil when the buffer is gone, or the line was changed or deleted.
+---Remember a line. The returned function answers where the line is now, once: nil
+---when the buffer is gone or was read again, or the line was changed or deleted.
 ---@internal
 ---@param bufnr integer
 ---@param lnum integer
 ---@return fun(): integer|nil
 local function remember_line(bufnr, lnum)
   local text = vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1] or ""
-  local mark = vim.api.nvim_buf_set_extmark(bufnr, ns, lnum - 1, 0, {
-    end_row = lnum - 1,
-    end_col = #text,
-    invalidate = true,
-  })
+  local release = hold(bufnr, { lnum - 1, 0 }, { lnum - 1, #text })
   return function()
-    if not vim.api.nvim_buf_is_loaded(bufnr) then
-      return nil
-    end
-    local pos = vim.api.nvim_buf_get_extmark_by_id(bufnr, ns, mark, { details = true })
-    vim.api.nvim_buf_del_extmark(bufnr, ns, mark)
-    if not pos[1] or pos[3].invalid then
-      return nil
-    end
-    local now = vim.api.nvim_buf_get_lines(bufnr, pos[1], pos[1] + 1, false)[1]
-    return now == text and pos[1] + 1 or nil
+    local at = release()
+    -- The range is only the text: what was typed in front of it or behind it is not in there.
+    local now = at and vim.api.nvim_buf_get_lines(bufnr, at[1], at[1] + 1, false)[1]
+    return now == text and at[1] + 1 or nil
   end
 end
 

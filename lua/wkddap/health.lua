@@ -31,7 +31,7 @@ function M.check()
 
   -- ── lib.nvim dependency ───────────────────────────────────────────────────
   vim.health.start("dap.nvim: lib.nvim")
-  -- All three are required unconditionally, with no pcall anywhere they are
+  -- All of them are required unconditionally, with no pcall anywhere they are
   -- actually used (wkddap.core and friends) -- including inside the error
   -- path itself (wkddap.utils.notify wraps lib.nvim.notify), so lib.nvim
   -- absent means setup() fails outright, not a graceful per-feature
@@ -40,6 +40,12 @@ function M.check()
   check_require("lib.nvim.notify", "notify", "error", advice)
   check_require("lib.nvim.cross", "cross (platform detection)", "error", advice)
   check_require("lib.nvim.normalize", "normalize (path helpers)", "error", advice)
+  check_require(
+    "lib.nvim.buffer.hold",
+    "buffer.hold (breakpoint prompts)",
+    "error",
+    { 'Update "WKDSteve/lib.nvim"' }
+  )
   -- Also hard: bindings/keymaps requires these bare. There is no
   -- vim.keymap.set fallback -- without them setup() installs no keymap at all
   -- and says so once, in a warning that has long scrolled by when the user
