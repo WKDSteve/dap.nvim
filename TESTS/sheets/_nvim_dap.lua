@@ -71,7 +71,7 @@ return function(opts)
   local session = opts.session == "memory" and memory_session() or nil
   local noop = function() end
   local dap = {
-    -- nvim-dap\'s marker for "do not start": a table of its own, not the no-op below.
+    -- The marker of nvim-dap for "do not start": a table of its own, not the no-op below.
     ABORT = {},
     adapters = {},
     configurations = {},
