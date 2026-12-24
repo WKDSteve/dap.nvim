@@ -48,5 +48,5 @@ more. How to use the commands is in [commands.md](commands.md).
 | **Mason** (mason.nvim) | Installer for adapters; its directory is searched and `auto_install` uses it. Installed separately. | [mason.nvim](https://github.com/williamboman/mason.nvim) |
 | **terminal.nvim** | Optional; with `terminal.enable` the program being debugged runs in a named terminal of it. | [integrations.md](integrations.md#terminalnvim-debuggee-in-a-named-terminal) |
 | **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
-| **ui.nvim** | Confirm, select and input floats (`ui.kit`) used for every question. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
+| **ui.nvim** | Its `ui.kit` draws the input prompts, the process picker and the memory view, and its context menu shows the DAP entries. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **testing.nvim** | Test runner of this family; runs the specs headless. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |
