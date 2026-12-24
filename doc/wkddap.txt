@@ -37,7 +37,7 @@ Depends on lib.nvim and ui.nvim (deliberate shared dependencies).
 ==============================================================================
 2. REQUIREMENTS                                                *wkddap-requirements*
 
-  - Neovim 0.9 or later
+  - Neovim 0.11 or later
   - nvim-dap (mfussenegger/nvim-dap) — required, dap.nvim configures it
   - lib.nvim — the :Dap command tree
   - ui.nvim — ui.kit backs the breakpoint condition/log-point prompts,
