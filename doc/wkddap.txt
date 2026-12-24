@@ -298,7 +298,7 @@ lib.nvim provides notify, `cross` (platform detection / Mason path
 resolution), and `normalize` (path helpers). ui.nvim's `ui.kit` backs every
 prompt and picker (breakpoint condition/log-point, per-language input,
 validation selects) and `ui.contextmenu` backs the context-menu integration.
-Cancelling the program prompt or the process picker of a launch configuration
-starts no session (`dap.ABORT`).
+Cancelling a prompt (program, host, port) or the process picker of a launch
+configuration starts no session (`dap.ABORT`).
 
  vim:tw=78:ts=8:ft=help:norl:
