@@ -108,5 +108,4 @@ gated by `config.autocmds.enable`.
 
 | event | group | pattern | desc |
 | --- | --- | --- | --- |
-| `User` | `DapNvimAuto` | `DapUIWindowOpen` | Enable `cursorline` while the DAP UI is open |
-| `User` | `DapNvimAuto` | `DapUIWindowClose` | Disable `cursorline` when the DAP UI closes |
+| `BufWinEnter` | `DapNvimAuto` | `*` | Enable `cursorline` in a window showing a `dapui_*` or `dap-repl` buffer |

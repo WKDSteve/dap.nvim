@@ -113,18 +113,18 @@ installed. Individual keys already carry their own `desc`.
 - **Config:** `opts.which_key.enable` (default `true`) — `false` skips the
   group label only
 
-## Cursorline toggle autocmd
+## Cursorline autocmd
 
-Toggles `cursorline` in the current window while the DAP panel UI is open.
+Sets `cursorline` in the panel windows of nvim-dap-ui; your other windows are left alone.
 
 - **Module:** `lua/wkddap/bindings/autocmds/init.lua` (`setup`)
 - **Config:** `opts.autocmds.enable` (default `true`)
 - **Autocmds:** [../BINDINGS.md#autocommands](../BINDINGS.md#autocommands)
 
-Listens for the `DapUIWindowOpen`/`DapUIWindowClose` `User` events, which
-only **nvim-dap-ui** emits — see [UI.md](UI.md)'s panel UI provider entry.
-With the default `dap-view` provider active, this autocmd pair is wired but
-never fires.
+Runs on `BufWinEnter` for `dapui_*` and `dap-repl` buffers (nvim-dap-ui sends no
+event of its own when it opens or closes its windows) — see [UI.md](UI.md)'s
+panel UI provider entry. With the default `dap-view` provider only the REPL
+buffer matches.
 
 ## Right-click context menu
 

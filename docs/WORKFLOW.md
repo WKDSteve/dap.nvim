@@ -57,7 +57,7 @@ day to day:
 |---|---|---|
 | Window layout | Single window | Multi-panel (`config.dapui_layout`) |
 | `<leader>de` / `:Dap eval` | Adds expression to the watch list | Opens a floating window |
-| Cursorline-toggle autocmd | Never fires (see below) | Fires on open/close |
+| Cursorline autocmd | Only for the `dap-repl` buffer | In every panel window |
 | Extra dependency | None | `nvim-neotest/nvim-nio` |
 
 Switching is one option: `opts = { ui = { provider = "dap-ui" } }`. If the
@@ -66,12 +66,10 @@ falls back silently at the config level but **warns once** and
 `:checkhealth wkddap` will show the mismatch persistently — worth checking
 after a `provider` change, not just after install.
 
-**Gotcha: the cursorline-autocmd feature is a no-op with the default
-provider.** `bindings/autocmds/init.lua` toggles `cursorline` on the
-`DapUIWindowOpen`/`DapUIWindowClose` `User` events — but only **nvim-dap-ui**
-ever emits those events. With `dap-view` (the default `ui.provider`), this
-autocmd pair is registered, `autocmds.enable` shows as on, and it simply
-never fires. If you rely on this, you need `ui.provider = "dap-ui"`.
+**Note: the cursorline autocmd is for `dap-ui`.** `bindings/autocmds/init.lua`
+sets `cursorline` in a window that shows a `dapui_*` or `dap-repl` buffer. With
+the default `dap-view` provider only its REPL section is such a buffer; if you
+want the cursorline in every panel window, set `ui.provider = "dap-ui"`.
 
 ## Setting up a new language: don't fight the module, override it
 

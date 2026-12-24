@@ -28,7 +28,7 @@ require("wkddap").setup({
   },
 
   autocmds = {
-    enable = true,   -- cursorline toggle while DAP UI is open
+    enable = true,   -- cursorline in the dap-ui windows
   },
 
   -- context-menu contribution (integrations/menu.lua). dap.nvim

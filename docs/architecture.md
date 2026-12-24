@@ -37,7 +37,7 @@ lua/wkddap/
     usercmds/init.lua            registers all :Dap* user commands
     keymaps/init.lua             default keymaps under the configurable prefix;
                                  also hands which-key the prefix group label
-    autocmds/init.lua            DAP UI cursorline toggle
+    autocmds/init.lua            cursorline in the dap-ui windows
   utils/                        notify, exit code, executable/Mason path + auto-install, path
                                  helpers, validation
 ```
