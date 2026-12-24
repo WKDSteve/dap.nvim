@@ -55,7 +55,7 @@ function M.load()
             coroutine.resume(co, host ~= "" and host or "127.0.0.1")
           end,
           on_cancel = function()
-            coroutine.resume(co, "127.0.0.1")
+            coroutine.resume(co, dap.ABORT)
           end,
         })
         return coroutine.yield()
@@ -69,7 +69,7 @@ function M.load()
             coroutine.resume(co, tonumber(input) or 8086)
           end,
           on_cancel = function()
-            coroutine.resume(co, 8086)
+            coroutine.resume(co, dap.ABORT)
           end,
         })
         return coroutine.yield()

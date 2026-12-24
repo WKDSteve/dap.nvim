@@ -42,6 +42,8 @@ host/port, breakpoint condition) via `ui.kit`, using nvim-dap's own
 
 Cancelling the executable (or DLL) prompt, or submitting it blank, starts no
 session: the config answers `dap.ABORT` and nvim-dap reports "Run aborted".
+Cancelling the Lua attach's Host or Port prompt does the same; an emptied line
+there still means the default the title announces.
 
 ## Language adapter registry
 
