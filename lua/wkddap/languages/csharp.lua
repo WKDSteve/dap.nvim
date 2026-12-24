@@ -17,6 +17,7 @@
 
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
+local validation = require("wkddap.utils.validation")
 
 local M = {}
 
@@ -69,13 +70,17 @@ function M.load()
               coroutine.resume(co, input)
             end,
             on_cancel = function()
-              coroutine.resume(co, "")
+              coroutine.resume(co, nil)
             end,
           })
           -- netcoredbg rejects forward-slash paths on Windows; converting
           -- here (and for cwd below) is what `set noshellslash` used to do
           -- for the whole session.
-          return paths.native(paths.normalize(coroutine.yield()))
+          local program = validation.program_path(coroutine.yield())
+          if type(program) ~= "string" then
+            return program
+          end
+          return paths.native(program)
         end,
         -- What "${workspaceFolder}" expands to, with native separators.
         cwd = function()

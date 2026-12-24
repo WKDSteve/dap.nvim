@@ -1,10 +1,25 @@
 ---@module 'wkddap.utils.validation'
---- Process picker for attach-mode debugging, used by the JS/TS "Attach" config.
+--- What the prompts of the launch configurations hand back to nvim-dap: the
+--- process picker behind the JS/TS "Attach" config, and the answer of a
+--- "Path to executable" prompt. A cancelled one answers `dap.ABORT`, so
+--- nvim-dap starts no session.
 
 local cross = require("lib.nvim.cross")
 local notify = require("wkddap.utils.notify")
+local paths = require("wkddap.utils.paths")
 
 local M = {}
+
+--- The `program` value for the answer of a path prompt: the normalized path,
+--- or `dap.ABORT` for a cancelled (nil) or blank one.
+---@param input string|nil
+---@return string|table program  the path, or nvim-dap's ABORT marker
+function M.program_path(input)
+  if not input or vim.trim(input) == "" then
+    return require("dap").ABORT
+  end
+  return paths.normalize(input)
+end
 
 ---@internal
 ---The process-listing command for this platform. `ps` does not exist on
@@ -39,7 +54,8 @@ function M.parse_process_list(stdout)
   return items
 end
 
---- Pick a process ID for attach-mode debugging (used by JS/TS "Attach").
+--- Pick a process ID for attach-mode debugging (used by JS/TS "Attach"). The
+--- returned thread answers the pid, or `dap.ABORT` when nothing was picked.
 ---@return thread|nil pid
 function M.pick_process()
   local co = coroutine.running()
@@ -49,20 +65,20 @@ function M.pick_process()
 
   return coroutine.create(function()
     -- nvim-dap resumes `co` and blocks waiting for it, so a cancelled pick
-    -- must still resume (with nil) or the DAP launch hangs forever --
+    -- must still resume (with ABORT) or the DAP launch hangs forever --
     -- hence on_cancel, which kit.select guarantees fires exactly once for
     -- a dismissal, an empty list, or a float that could not open. The same
-    -- applies to the process listing failing: resume with nil, never fall
+    -- applies to the process listing failing: resume, never fall
     -- through without resuming.
     local function open_picker(items)
       require("ui.kit").select({
         items = items,
         title = "Select process:",
         on_select = function(choice)
-          coroutine.resume(co, tonumber(choice:match("^%s*(%d+)")))
+          coroutine.resume(co, tonumber(choice:match("^%s*(%d+)")) or require("dap").ABORT)
         end,
         on_cancel = function()
-          coroutine.resume(co, nil)
+          coroutine.resume(co, require("dap").ABORT)
         end,
       })
     end
@@ -80,7 +96,7 @@ function M.pick_process()
     -- vim.system throws (ENOENT) when the command does not exist at all, it
     -- does not report that through res.code -- and a throw here would leave
     -- nvim-dap waiting on `co` forever. Same outcome as a failed listing:
-    -- an empty picker, which cancels and resumes with nil.
+    -- an empty picker, which cancels and resumes with ABORT.
     local ok, err = pcall(vim.system, argv, { text = true }, function(res)
       local items = {}
       if res.code == 0 then

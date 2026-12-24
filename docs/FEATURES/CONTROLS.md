@@ -98,7 +98,8 @@ when omitted.
 
 The JS/TS "Attach" launch config's process picker
 (`lua/wkddap/utils/validation.lua`'s `pick_process`) uses the same
-coroutine-based prompt pattern, listing `ps -eo pid,comm` output.
+coroutine-based prompt pattern, listing `ps -eo pid,comm` output (`tasklist` on
+Windows). Closing the picker without a choice starts no session (`dap.ABORT`).
 
 ## which-key group label
 
