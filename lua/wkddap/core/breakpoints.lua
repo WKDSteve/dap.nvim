@@ -21,8 +21,16 @@
 --- cancel: nvim-dap reads an empty condition as "no condition", so clearing
 --- the prompt and pressing `<CR>` turns a conditional breakpoint back into a
 --- plain one. `<Esc>` still cancels outright and changes nothing.
+---
+--- The breakpoint goes to the line the prompt was opened on. The prompt stays
+--- open while another window is visited, and nvim-dap sets a breakpoint at the
+--- cursor of the current one.
+
+local notify = require("wkddap.utils.notify")
 
 local M = {}
+
+local ns = vim.api.nvim_create_namespace("wkddap.breakpoints.asked")
 
 ---Last non-empty values submitted this session, for the reuse case. Session
 ---state on purpose: a condition is about the run you are doing now, and
@@ -60,9 +68,10 @@ end
 
 ---@internal
 ---@param field "condition"|"logMessage"
+---@param bufnr integer
+---@param lnum integer
 ---@return string
-local function prefill(field)
-  local bufnr, lnum = here()
+local function prefill(field, bufnr, lnum)
   local bp = breakpoint_at(bufnr, lnum)
   local existing = bp and bp[field]
   if type(existing) == "string" and existing ~= "" then
@@ -71,25 +80,82 @@ local function prefill(field)
   return last[field] or ""
 end
 
+---Remember a line. The returned function drops the mark and answers where the
+---line is now: nil when the buffer is gone, or the line was changed or deleted.
+---@internal
+---@param bufnr integer
+---@param lnum integer
+---@return fun(): integer|nil
+local function remember_line(bufnr, lnum)
+  local text = vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1] or ""
+  local mark = vim.api.nvim_buf_set_extmark(bufnr, ns, lnum - 1, 0, {
+    end_row = lnum - 1,
+    end_col = #text,
+    invalidate = true,
+  })
+  return function()
+    if not vim.api.nvim_buf_is_loaded(bufnr) then
+      return nil
+    end
+    local pos = vim.api.nvim_buf_get_extmark_by_id(bufnr, ns, mark, { details = true })
+    vim.api.nvim_buf_del_extmark(bufnr, ns, mark)
+    if not pos[1] or pos[3].invalid then
+      return nil
+    end
+    local now = vim.api.nvim_buf_get_lines(bufnr, pos[1], pos[1] + 1, false)[1]
+    return now == text and pos[1] + 1 or nil
+  end
+end
+
+---Run `fn` with `bufnr` current and the cursor on `lnum`, then put both back.
+---@internal
+---@param bufnr integer
+---@param lnum integer
+---@param fn fun()
+local function at_line(bufnr, lnum, fn)
+  vim.api.nvim_buf_call(bufnr, function()
+    local view = vim.fn.winsaveview()
+    vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+    local ok, err = pcall(fn)
+    vim.fn.winrestview(view)
+    if not ok then
+      error(err, 0)
+    end
+  end)
+end
+
 ---@internal
 ---@param field "condition"|"logMessage"
 ---@param title string
 ---@param apply fun(value: string)
 local function ask(field, title, apply)
+  local bufnr, lnum = here()
+  local line_now = remember_line(bufnr, lnum)
   require("ui.kit").input({
     title = title,
-    default = prefill(field),
+    default = prefill(field, bufnr, lnum),
+    on_cancel = line_now, -- drops the mark
     on_submit = function(value)
       value = value or ""
       if value ~= "" then
         last[field] = value
       end
-      apply(value)
+      local target = line_now()
+      if not target then
+        notify.warn(
+          "Breakpoint not set: the line it was asked for has changed or is gone."
+            .. (value ~= "" and " The next prompt offers the text again." or "")
+        )
+        return
+      end
+      at_line(bufnr, target, function()
+        apply(value)
+      end)
     end,
   })
 end
 
----Prompt for a breakpoint condition and set it on the current line.
+---Prompt for a breakpoint condition and set it on the line the cursor is on now.
 ---
 --- Pre-filled with this line's existing condition, else the last one used.
 ---@return nil
@@ -99,7 +165,7 @@ function M.prompt_condition()
   end)
 end
 
----Prompt for a log-point message and set it on the current line.
+---Prompt for a log-point message and set it on the line the cursor is on now.
 ---
 --- Pre-filled with this line's existing log message, else the last one used.
 ---@return nil
