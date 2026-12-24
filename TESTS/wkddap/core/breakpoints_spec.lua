@@ -216,6 +216,48 @@ describe("wkddap.core.breakpoints", function()
         assert.is_truthy(table.concat(notes, "\n"):find("Breakpoint not set", 1, true))
       end)
 
+      it(
+        "sets nothing when the file was read again, also when an equal line stands there",
+        function()
+          local file = vim.fn.tempname()
+          vim.fn.writefile({ "new", "two", "one", "two" }, file)
+          vim.api.nvim_buf_set_name(asked_buf, file)
+          vim.api.nvim_buf_call(asked_buf, function()
+            vim.cmd("silent edit!")
+          end)
+          vim.fn.delete(file)
+          _G.__captured_input_opts.on_submit("x")
+          assert.are.same({}, set_at)
+          assert.is_truthy(table.concat(notes, "\n"):find("Breakpoint not set", 1, true))
+        end
+      )
+
+      it("sets nothing when the line was deleted and undo brought it back", function()
+        vim.api.nvim_buf_call(asked_buf, function()
+          vim.api.nvim_win_set_cursor(0, { 2, 0 })
+          vim.cmd("silent normal! dd")
+          vim.cmd("silent undo")
+        end)
+        assert.are.same(
+          { "one", "two", "three", "two" },
+          vim.api.nvim_buf_get_lines(asked_buf, 0, -1, false)
+        )
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({}, set_at)
+        assert.is_truthy(table.concat(notes, "\n"):find("Breakpoint not set", 1, true))
+        case.ask()
+        assert.are.equal("x", _G.__captured_input_opts.default, "the text is offered again")
+      end)
+
+      it("leaves no mark behind, cancelled or answered", function()
+        local ns = vim.api.nvim_create_namespace("lib.nvim.buffer.hold")
+        _G.__captured_input_opts.on_cancel()
+        assert.are.same({}, vim.api.nvim_buf_get_extmarks(asked_buf, ns, 0, -1, {}))
+        case.ask()
+        _G.__captured_input_opts.on_submit("x")
+        assert.are.same({}, vim.api.nvim_buf_get_extmarks(asked_buf, ns, 0, -1, {}))
+      end)
+
       it("sets nothing and says so when the buffer is gone", function()
         vim.api.nvim_buf_delete(asked_buf, { force = true })
         _G.__captured_input_opts.on_submit("x")
