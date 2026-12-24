@@ -155,6 +155,16 @@ describe("wkddap.memory.format.parse_byte", function()
     assert.are.equal(65, format.parse_byte("'A'", "hex"))
   end)
 
+  -- The edit prompt is pre-filled with the byte in hex (or bits): pressing
+  -- <CR> on it unchanged must give that byte back, "d5" included.
+  it("reads back every byte the edit prompt pre-fills", function()
+    for v = 0, 255 do
+      assert.are.equal(v, format.parse_byte(format.hex(v, 2), "hex"))
+      assert.are.equal(v, format.parse_byte(format.bits(v), "bits"))
+    end
+    assert.are.equal(5, format.parse_byte("d05", "hex"))
+  end)
+
   it("reads a bare 0/1 run as binary in bits mode, as hex in hex mode", function()
     assert.are.equal(0x41, format.parse_byte("01000001", "bits"))
     assert.are.equal(0x10, format.parse_byte("10", "hex"))
