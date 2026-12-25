@@ -128,7 +128,10 @@ local function rustc_sysroot()
   -- function options inside its own coroutine: wait there without blocking
   -- the editor.
   local co, is_main = coroutine.running()
-  if co and not is_main then
+  -- False in a callback that runs in that coroutine through a C call, where a yield raises: since
+  -- Neovim 0.13 an autocommand is one. LuaJIT only; PUC Lua 5.1 does not have it.
+  local isyieldable = rawget(coroutine, "isyieldable")
+  if co and not is_main and (not isyieldable or isyieldable()) then
     if
       lookup_sysroot(cwd, function()
         local ok, err = coroutine.resume(co)
@@ -141,7 +144,7 @@ local function rustc_sysroot()
     end
     return sysroot_cache[cwd]
   end
-  -- Called outside a coroutine (not by nvim-dap): join the running lookup
+  -- Called where nothing can be suspended (not by nvim-dap): join the running lookup
   -- rather than starting a second rustc, and wait for it.
   local lookup = lookup_sysroot(cwd)
   if lookup and lookup.proc then
