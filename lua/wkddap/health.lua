@@ -5,6 +5,20 @@ local check_require = require("lib.nvim.health").check_require
 
 local M = {}
 
+---@internal
+--- Whether an optional plugin is installed, asked without loading it: a `require` under lazy.nvim runs its
+--- `config`, and a report must not start plugins.
+---@param mod string
+---@param repo string  the name lazy.nvim lists the plugin under
+---@return boolean
+local function installed(mod, repo)
+  local ok, req = pcall(require, "lib.nvim.require")
+  if ok and type(req.installed) == "function" then
+    return req.installed(mod, { repo = repo })
+  end
+  return (pcall(require, mod))
+end
+
 function M.check()
   -- ── Core ────────────────────────────────────────────────────────────────
   vim.health.start("dap.nvim: core")
@@ -123,7 +137,7 @@ function M.check()
     vim.health.info("which-key not installed (optional)")
   end
 
-  if pcall(require, "terminal") then
+  if installed("terminal", "terminal.nvim") then
     vim.health.ok("terminal.nvim present (runInTerminal with terminal.enable)")
   else
     vim.health.info(
