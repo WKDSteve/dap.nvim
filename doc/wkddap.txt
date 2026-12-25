@@ -112,6 +112,26 @@ packer.nvim: >lua
       enable = true,
     },
 
+    -- Whether items()/submenu() return entries for a context menu host.
+    menu = {
+      enable = true,
+    },
+
+    -- ui_menu = false keeps ui.nvim's right-click menu from composing the
+    -- DAP fly-out.
+    integrations = {
+      ui_menu = true,
+    },
+
+    -- Run the debuggee in a terminal.nvim terminal (named
+    -- `dap:<configuration>`) instead of nvim-dap's own buffer; needs
+    -- terminal.nvim.
+    terminal = {
+      enable = false,
+      layout = "split",  -- "split"|"vsplit"|"float"|"tab"
+      name = "dap",
+    },
+
     -- Memory view (|wkddap-memory|): 16-byte rows shown above the target
     -- when it opens or jumps (0..15; 0 = the target is the first row).
     memory = {
@@ -136,7 +156,8 @@ packer.nvim: >lua
 <
 
 Every key is independently overridable. Unknown keys (top level, or inside
-`ui`, `which_key`, `autocmds`, `menu`, `memory`) are ignored with a warning naming the
+`ui`, `which_key`, `autocmds`, `menu`, `integrations`, `terminal`, `memory`) are
+ignored with a warning naming the
 nearest known key; an option table given as a non-table falls back to its
 defaults. Both are listed again by `:checkhealth wkddap`.
 
