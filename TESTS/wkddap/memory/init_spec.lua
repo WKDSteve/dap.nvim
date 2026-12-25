@@ -502,6 +502,168 @@ describe("wkddap.memory", function()
     end)
   end)
 
+  describe("the cell a prompt asks for", function()
+    local function writes()
+      return vim.tbl_filter(function(r)
+        return r.command == "writeMemory"
+      end, session.requests)
+    end
+
+    local function cursor()
+      local view = memory.state().view
+      return { require("wkddap.memory.view").cursor_byte(view) }
+    end
+
+    local function focus(index, bit)
+      require("wkddap.memory.view").focus_byte(memory.state().view, index, bit)
+    end
+
+    it("is written, not the one under the cursor when the answer comes", function()
+      memory.open("0x404010")
+      focus(3)
+      memory.edit(3)
+      focus(9)
+      prompts[1].on_submit("ff")
+      assert.equals(0xff, session.mem[BASE + 2])
+      assert.equals(0x49, session.mem[BASE + 8])
+      assert.same({ 3 }, cursor())
+    end)
+
+    it("has the cursor again after an answer, a wrong one and none", function()
+      memory.open("0x404010")
+      memory.toggle_mode()
+      for _, leave in ipairs({
+        function(p)
+          p.on_cancel()
+        end,
+        function(p)
+          p.on_submit("no byte")
+        end,
+        function(p)
+          p.on_submit("00000001")
+        end,
+      }) do
+        focus(3, 5)
+        memory.edit(3, nil, 5)
+        focus(3, 4) -- what the end of Insert mode does
+        leave(prompts[#prompts])
+        assert.same({ 3, 5 }, cursor())
+      end
+      focus(4, 2)
+      memory.jump()
+      focus(4, 1)
+      prompts[#prompts].on_cancel()
+      assert.same({ 4, 2 }, cursor())
+      assert.equals(1, #writes())
+    end)
+
+    it("is found by its address when the page starts elsewhere by then", function()
+      memory.open("0x404010")
+      memory.edit(0x21) -- 0x404030
+      memory.jump("&buffer") -- the same place, another name
+      memory.jump("0x404020")
+      prompts[1].on_submit("ee")
+      assert.equals(0xee, session.mem[0x404030])
+      assert.equals(1, #writes())
+      assert.same({ 0x11 }, cursor())
+      memory.undo()
+      assert.equals(0x61, session.mem[0x404030])
+    end)
+
+    it("is not written when it is off the page, and that is said", function()
+      memory.open("0x404010")
+      memory.edit(1)
+      memory.page(1)
+      prompts[1].on_submit("ff")
+      assert.equals(0, #writes())
+      assert.is_truthy(message_matching("the page changed meanwhile"))
+    end)
+
+    it("is not written after the view was closed, and that is said", function()
+      memory.open("0x404010")
+      memory.edit(1)
+      memory.close()
+      prompts[1].on_submit("ff")
+      assert.equals(0, #writes())
+      assert.is_truthy(message_matching("nothing was written"))
+      memory.open("0x404010")
+      memory.edit(1)
+      memory.close()
+      prompts[2].on_cancel()
+    end)
+
+    it("is not written after the session ended, and that is said", function()
+      memory.open("0x404010")
+      memory.edit(1)
+      session.closed = true
+      prompts[1].on_submit("ff")
+      assert.equals(0, #writes())
+      assert.is_truthy(message_matching("the debug session has ended"))
+    end)
+
+    -- The real prompt, typed into: its Insert mode ends in the view and steps the cursor to the
+    -- left there. Only a Neovim that waits for input stands in Insert mode.
+    it("keeps the cursor on its bit under the real prompt", function()
+      local chan = vim.fn.jobstart(
+        { vim.v.progpath, "-n", "-i", "NONE", "-u", "NONE", "--embed", "--headless" },
+        { rpc = true }
+      )
+      local function lua(code, ...)
+        return vim.rpcrequest(chan, "nvim_exec_lua", code, { ... })
+      end
+      local function type_keys(keys)
+        vim.rpcrequest(chan, "nvim_input", keys)
+        assert.is_true(vim.wait(5000, function()
+          return not vim.rpcrequest(chan, "nvim_get_mode").blocking
+            and vim.rpcrequest(chan, "nvim_eval", "getchar(1)") == 0
+        end, 10))
+      end
+      local ok, err = pcall(function()
+        lua(
+          [[
+          vim.o.runtimepath, vim.o.lines, vim.o.columns = ..., 40, 120
+          byte, writes = 0x41, 0
+          local format = require("wkddap.memory.format")
+          local session = {
+            capabilities = { supportsReadMemoryRequest = true, supportsWriteMemoryRequest = true },
+            request = function(_, command, args, cb)
+              vim.schedule(function()
+                if command == "writeMemory" then
+                  byte, writes = format.decode(args.data)[1], writes + 1
+                  return cb(nil, nil)
+                end
+                cb(nil, { address = "0x404010", data = format.encode({ byte, 0x42 }) })
+              end)
+            end,
+          }
+          package.loaded.dap = { session = function() return session end }
+          require("wkddap.config").setup({ memory = { context_rows = 0 } })
+          memory = require("wkddap.memory")
+          memory.open("0x404010")
+          hooks = function() return #vim.api.nvim_get_autocmds({ event = "InsertLeave" }) end
+          before = hooks()]],
+          vim.o.runtimepath
+        )
+        type_keys("bl") -- the second bit (0x40)
+        for _, keys in ipairs({ "e<Esc>", "a<Esc>", "enonsense<CR>" }) do
+          type_keys(keys)
+          type_keys("<Space>")
+          assert.equals(0x01, lua("return byte"), keys)
+          type_keys("<Space>")
+          assert.equals(0x41, lua("return byte"), keys)
+          -- typed in one go
+          type_keys(keys .. "<Space>")
+          assert.equals(0x01, lua("return byte"), keys .. "<Space>")
+          type_keys("u")
+          assert.equals(0x41, lua("return byte"), keys)
+        end
+        assert.equals(0, lua("return hooks() - before"))
+      end)
+      pcall(vim.fn.jobstop, chan)
+      assert(ok, err)
+    end)
+  end)
+
   describe("requests answered later", function()
     before_each(function()
       session.mem[BASE] = 0x11 -- page 0, byte 1

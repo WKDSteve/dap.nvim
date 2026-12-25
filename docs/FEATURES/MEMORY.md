@@ -78,6 +78,10 @@ and puts the cursor on the target byte. The same applies to a jump with `a`.
   retried.
 - The cursor moves to the target only when the read of the open/jump answers;
   paging, refresh and edits keep the cursor on the byte it is on.
+- A prompt is about the cell (address and bit) it was opened on: the answer goes
+  there and the cursor is back on it afterwards, also after `<Esc>`. When that
+  cell is not on the page any more, or the view or the session is gone, nothing
+  is written and a message says so.
 - The **target byte** (its cell and its ASCII character) is highlighted with
   `WkddapMemoryTarget` (a default link to `Search`) whenever it is on the
   shown page. A written byte's `DiffText` has the higher priority; the

@@ -40,6 +40,13 @@
 --- stack lives as long as the view; it is not the debuggee's history -- a byte
 --- the program changed in between is overwritten by an undo all the same.
 ---
+--- A prompt takes the cell it is asked for along -- the address, and the bit --
+--- and its answer goes there, wherever the page or the cursor is by then; a
+--- cell that is not shown any more is not written, and that is said. The cursor
+--- is put back on the cell once the prompt is gone: leaving Insert mode steps
+--- it to the left in the window below, and the next `<Space>` would flip the
+--- neighbouring bit.
+---
 --- Window layer: the view draws on one of two implementations of the same
 --- interface (`open/show/close/is_valid/focus_byte/cursor_byte`): the float
 --- (`wkddap.memory.view`, the default, with the edit keys) or a read-only
@@ -101,7 +108,15 @@ local REFRESH_EVENTS = { "event_stopped", "event_memory" }
 ---@field window Dap.MemoryWindow which window layer `view` belongs to
 ---@field view Dap.MemoryView|Dap.MemoryCompanionView|nil
 ---@field pending Dap.MemoryTarget|nil the page the newest read asks for, until it answers
+---@field hold Dap.MemoryCell|nil where the cursor belongs, from the answer of a prompt until Insert mode ended
 ---@field seq integer number of the newest read; a response with another one is dropped
+
+---A byte of the debuggee (and a bit of it), whatever page is shown.
+---@class Dap.MemoryCell
+---@field base string
+---@field offset integer offset from `base`
+---@field address integer|nil
+---@field bit integer|nil
 
 ---@alias Dap.MemoryWindow "float"|"companion"
 
@@ -389,6 +404,77 @@ local function target_of(state)
   return state.pending or { base = state.base, label = state.label, offset = state.offset }
 end
 
+---The cell at byte `index` of the shown page.
+---@internal
+---@param state Dap.MemoryState
+---@param index integer
+---@param bit? integer
+---@return Dap.MemoryCell
+local function cell_at(state, index, bit)
+  return {
+    base = state.base,
+    offset = state.offset + index - 1,
+    address = state.address and state.address + index - 1 or nil,
+    bit = bit,
+  }
+end
+
+---Where `cell` is on the shown page, nil when it is not on it. After a jump the
+---page may count from another base: then the address tells.
+---@internal
+---@param state Dap.MemoryState
+---@param cell Dap.MemoryCell
+---@return integer|nil index
+local function index_of(state, cell)
+  local index
+  if cell.base == state.base then
+    index = cell.offset - state.offset + 1
+  elseif cell.address and state.address then
+    index = cell.address - state.address + 1
+  end
+  return index and index >= 1 and index <= format.PAGE_SIZE and index or nil
+end
+
+---@internal
+---@param state Dap.MemoryState
+---@param cell Dap.MemoryCell
+local function focus_cell(state, cell)
+  local index = index_of(state, cell)
+  if index and state.view then
+    view_module(state).focus_byte(state.view, index, state.mode == "bits" and cell.bit or nil)
+  end
+end
+
+---A prompt over the view was answered or left: the cursor goes back to `cell`.
+---Insert mode of the prompt is still on then and ends in the view, one step to
+---the left; so once more when it has ended, ahead of the next key.
+---@internal
+---@param state Dap.MemoryState
+---@param cell Dap.MemoryCell|nil
+local function back_to_cell(state, cell)
+  if not cell or current ~= state or not view_module(state).is_valid(state.view) then
+    return
+  end
+  focus_cell(state, cell)
+  if state.window ~= "float" or not vim.api.nvim_get_mode().mode:find("^[iR]") then
+    return
+  end
+  state.hold = cell
+  vim.api.nvim_create_autocmd("InsertLeave", {
+    group = vim.api.nvim_create_augroup("wkddap_memory_cell", { clear = true }),
+    buffer = state.view.surface.bufnr,
+    once = true,
+    desc = "Memory view: the cursor back on its byte after a prompt",
+    callback = function()
+      local held = state.hold
+      state.hold = nil
+      if held and current == state then
+        focus_cell(state, held)
+      end
+    end,
+  })
+end
+
 ---Read the page `target` (default: `target_of(state)`), then make it the
 ---shown page and redraw. A response that is no longer the newest read is
 ---dropped.
@@ -466,6 +552,9 @@ local function read(state, target)
     local index = target.focus and target_index(target.offset)
     if index and state.view then
       view_module(state).focus_byte(state.view, index)
+      if state.hold then
+        state.hold = cell_at(state, index)
+      end
     end
   end)
 end
@@ -563,7 +652,8 @@ end
 ---Prompt for a byte value and write it to byte `index` of the page.
 ---@param index integer|nil 1-based index within the page
 ---@param value? integer when given, written without a prompt
-function M.edit(index, value)
+---@param bit? integer the bit the cursor is on (bits mode), for the way back from the prompt
+function M.edit(index, value, bit)
   local state = current
   if not state or not usable(state) then
     return
@@ -584,19 +674,26 @@ function M.edit(index, value)
     notify().warn("Memory view: that byte is unreadable and cannot be edited.")
     return
   end
-  local base, offset = state.base, state.offset + index - 1
+  local cell = cell_at(state, index, bit)
 
   local function apply(new)
     -- From a prompt this runs later: the page may have moved or been re-read
     -- meanwhile, so `old` is taken again from the page as it is now.
-    if current ~= state or not usable(state) then
+    if current ~= state then
+      notify().warn("Memory view: it was closed meanwhile; nothing was written.")
       return
     end
-    local now = state.base == base and state.bytes[offset - state.offset + 1] or nil
+    if not usable(state) then
+      return
+    end
+    local now_at = index_of(state, cell)
+    local now = now_at and state.bytes[now_at] or nil
     if navigating(state) or now == nil then
       notify().info("Memory view: the page changed meanwhile; edit the byte again.")
       return
     end
+    -- the same byte, counted from the base of the page as it is now
+    local base, offset = state.base, state.offset + now_at - 1
     if new == now then
       return
     end
@@ -612,11 +709,15 @@ function M.edit(index, value)
     return
   end
   local where = state.address and format.hex_address(state.address + index - 1)
-    or ("%s%+d"):format(state.label, offset)
+    or ("%s%+d"):format(state.label, cell.offset)
   require("ui.kit").input({
     title = ("Byte at %s: "):format(where),
     default = state.mode == "bits" and format.bits(old) or format.hex(old, 2),
+    on_cancel = function()
+      back_to_cell(state, cell)
+    end,
     on_submit = function(text)
+      back_to_cell(state, cell)
       if text == nil then
         return
       end
@@ -659,7 +760,7 @@ function M.click(index, bit)
   if state and state.mode == "bits" and bit ~= nil then
     M.toggle_bit(index, bit)
   else
-    M.edit(index)
+    M.edit(index, nil, bit)
   end
 end
 
@@ -779,7 +880,9 @@ local function show(session, target, window, opts)
     local view_mod = view_module(state)
     local open_err
     state.view, open_err = view_mod.open(render_of(state), title(state), {
-      edit = M.edit,
+      edit = function(index, bit)
+        M.edit(index, nil, bit)
+      end,
       toggle_bit = M.toggle_bit,
       click = M.click,
       undo = M.undo,
@@ -850,11 +953,15 @@ end
 ---@param session table
 ---@param window Dap.MemoryWindow
 ---@param opts Dap.MemoryOpenOpts
-local function prompt(session, window, opts)
+---@param on_closed? fun() called first, answered or not
+local function prompt(session, window, opts, on_closed)
+  on_closed = on_closed or function() end
   require("ui.kit").input({
     title = "Memory address or expression: ",
     default = prompt_default(),
+    on_cancel = on_closed,
     on_submit = function(text)
+      on_closed()
       text = text and vim.trim(text) or ""
       if text ~= "" then
         show(session, text, window, opts)
@@ -874,7 +981,14 @@ function M.jump(target)
   if target and vim.trim(target) ~= "" then
     show(state.session, vim.trim(target), state.window, {})
   else
-    prompt(state.session, state.window, {})
+    local index, bit
+    if state.view then
+      index, bit = view_module(state).cursor_byte(state.view)
+    end
+    local cell = index and cell_at(state, index, bit)
+    prompt(state.session, state.window, {}, function()
+      back_to_cell(state, cell)
+    end)
   end
 end
 

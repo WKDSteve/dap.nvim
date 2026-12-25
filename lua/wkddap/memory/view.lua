@@ -19,7 +19,7 @@ local M = {}
 local NS = vim.api.nvim_create_namespace("wkddap_memory")
 
 ---@class Dap.MemoryHandlers
----@field edit fun(index: integer|nil)
+---@field edit fun(index: integer|nil, bit: integer|nil)
 ---@field toggle_bit fun(index: integer|nil, bit: integer|nil)
 ---@field click fun(index: integer|nil, bit: integer|nil)
 ---@field undo fun()
@@ -202,7 +202,7 @@ function M.open(render, title, handlers, _opts)
     })
   end
   local function edit()
-    handlers.edit((M.cursor_byte(view)))
+    handlers.edit(M.cursor_byte(view))
   end
   map("e", edit, "edit byte")
   map("<CR>", edit, "edit byte")
