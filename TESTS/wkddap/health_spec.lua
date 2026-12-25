@@ -30,4 +30,31 @@ describe("wkddap.health.check()", function()
     end
     assert.are.equal("plugin not yet initialized — call require('wkddap').setup()", hint)
   end)
+
+  it("says whether terminal.nvim is there", function()
+    local orig_info, orig_ok, lines = vim.health.info, vim.health.ok, {}
+    vim.health.info = function(msg)
+      lines[#lines + 1] = "info: " .. msg
+    end
+    vim.health.ok = function(msg)
+      lines[#lines + 1] = "ok: " .. msg
+    end
+    local loaded, preload = package.loaded["terminal"], package.preload["terminal"]
+    local function report(present)
+      package.loaded["terminal"] = nil
+      package.preload["terminal"] = function()
+        assert(present, "terminal.nvim is not installed in this spec")
+        return {}
+      end
+      lines = {}
+      pcall(require("wkddap.health").check)
+      return table.concat(lines, "\n")
+    end
+    local absent, present = report(false), report(true)
+    package.loaded["terminal"], package.preload["terminal"] = loaded, preload
+    vim.health.info, vim.health.ok = orig_info, orig_ok
+
+    assert.is_truthy(absent:find("info: terminal.nvim not installed (optional)", 1, true))
+    assert.is_truthy(present:find("ok: terminal.nvim present", 1, true))
+  end)
 end)

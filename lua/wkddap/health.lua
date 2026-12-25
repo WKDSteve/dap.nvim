@@ -123,6 +123,14 @@ function M.check()
     vim.health.info("which-key not installed (optional)")
   end
 
+  if pcall(require, "terminal") then
+    vim.health.ok("terminal.nvim present (runInTerminal with terminal.enable)")
+  else
+    vim.health.info(
+      "terminal.nvim not installed (optional): terminal.enable = true has no effect, runInTerminal requests are not opened in terminal.nvim"
+    )
+  end
+
   -- ── Language adapters ─────────────────────────────────────────────────────
   vim.health.start("dap.nvim: language adapters")
   local config = require("wkddap.config")
