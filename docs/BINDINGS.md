@@ -112,3 +112,11 @@ gated by `config.autocmds.enable`.
 | event | group | pattern | desc |
 | --- | --- | --- | --- |
 | `BufWinEnter` | `DapNvimAuto` | `*` | Enable `cursorline` in a window showing a `dapui_*` or `dap-repl` buffer |
+
+Registered elsewhere:
+
+| event | group | pattern | desc |
+| --- | --- | --- | --- |
+| `FileType` | `WkdDapRustSysroot` | `rust` | Rust adapter: look up rustc's sysroot when the first Rust buffer opens |
+| `DirChanged` | `WkdDapRustSysroot` | (none) | Rust adapter: look it up for a new Cargo project |
+| `InsertLeave` | `wkddap_memory_cell` | buffer-local | Memory view (float): put the cursor back on its byte after a prompt (once) |
