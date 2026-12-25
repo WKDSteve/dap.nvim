@@ -13,23 +13,26 @@ Normal/visual-mode keymaps installed by `bindings.setup()`, gated by
 `config.keymaps.enable`. The prefix defaults to `<leader>d`
 (`config.keymaps.prefix`).
 
-| lhs | mode | desc |
-| --- | --- | --- |
-| `<leader>dc` | n | Continue |
-| `<leader>ds` | n | Step Over |
-| `<leader>di` | n | Step Into |
-| `<leader>do` | n | Step Out |
-| `<leader>dt` | n | Terminate |
-| `<leader>dr` | n | Restart |
-| `<leader>db` | n | Toggle Breakpoint |
-| `<leader>dB` | n | Conditional Breakpoint (prompts, pre-filled — see below) |
-| `<leader>dL` | n | Log Point (prompts, pre-filled — see below) |
-| `<leader>dl` | n | List Breakpoints |
-| `<leader>du` | n | Toggle UI (active panel UI provider) |
-| `<leader>de` | n, v | Evaluate Expression / Selection (dap-ui: float, dap-view: watch) |
-| `<leader>dR` | n | Open REPL |
-| `<leader>dm` | n | Memory View (prompts for an address or expression) |
-| `<leader>dM` | n | Memory View in a read-only companion window (second Neovim in its own terminal; prompts) |
+Each key is a named action that can be moved or dropped on its own, e.g.
+`keymaps = { toggle_breakpoint = "<leader>xb", eval = false }`.
+
+| lhs | mode | action | desc |
+| --- | --- | --- | --- |
+| `<leader>dc` | n | `continue` | Continue |
+| `<leader>ds` | n | `step_over` | Step Over |
+| `<leader>di` | n | `step_into` | Step Into |
+| `<leader>do` | n | `step_out` | Step Out |
+| `<leader>dt` | n | `terminate` | Terminate |
+| `<leader>dr` | n | `restart` | Restart |
+| `<leader>db` | n | `toggle_breakpoint` | Toggle Breakpoint |
+| `<leader>dB` | n | `conditional_breakpoint` | Conditional Breakpoint (prompts, pre-filled — see below) |
+| `<leader>dL` | n | `log_point` | Log Point (prompts, pre-filled — see below) |
+| `<leader>dl` | n | `list_breakpoints` | List Breakpoints |
+| `<leader>du` | n | `toggle_ui` | Toggle UI (active panel UI provider) |
+| `<leader>de` | n, v | `eval` | Evaluate Expression / Selection (dap-ui: float, dap-view: watch) |
+| `<leader>dR` | n | `repl` | Open REPL |
+| `<leader>dm` | n | `memory_view` | Memory View (prompts for an address or expression) |
+| `<leader>dM` | n | `memory_window` | Memory View in a read-only companion window (second Neovim in its own terminal; prompts) |
 
 `<leader>dB` and `<leader>dL` (and the no-argument `:Dap
 conditional-breakpoint` / `:Dap log-point`) open pre-filled: with this line's
