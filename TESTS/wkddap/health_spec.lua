@@ -57,4 +57,28 @@ describe("wkddap.health.check()", function()
     assert.is_truthy(absent:find("info: terminal.nvim not installed (optional)", 1, true))
     assert.is_truthy(present:find("ok: terminal.nvim present", 1, true))
   end)
+
+  it("does not load a terminal.nvim that lazy.nvim has not loaded yet", function()
+    local orig_ok, oks = vim.health.ok, {}
+    vim.health.ok = function(msg)
+      oks[#oks + 1] = msg
+    end
+    local loaded, preload = package.loaded["terminal"], package.preload["terminal"]
+    local lazy, asked = package.loaded["lazy.core.config"], false
+    package.loaded["terminal"] = nil
+    package.preload["terminal"] = function()
+      asked = true
+      return {}
+    end
+    package.loaded["lazy.core.config"] =
+      { plugins = { ["terminal.nvim"] = { dir = vim.uv.cwd() } } }
+    local ran, err = pcall(require("wkddap.health").check)
+    package.loaded["terminal"], package.preload["terminal"] = loaded, preload
+    package.loaded["lazy.core.config"] = lazy
+    vim.health.ok = orig_ok
+
+    assert.is_true(ran, tostring(err))
+    assert.is_false(asked)
+    assert.is_truthy(table.concat(oks, "\n"):find("terminal.nvim present", 1, true))
+  end)
 end)
