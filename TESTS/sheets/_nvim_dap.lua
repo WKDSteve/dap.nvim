@@ -23,17 +23,18 @@ local function autovivify()
   })
 end
 
----A debug session over 512 readable bytes at `BASE`, answering `evaluate` and `readMemory` the way GDB's DAP server
+---A debug session over 512 readable bytes at `BASE`, answering `evaluate`, `readMemory` and `writeMemory` the way GDB's DAP server
 ---does (TESTS/wkddap/memory/init_spec.lua has the full double); answers come on the next turn of the loop, as a real
----adapter's do.
+---adapter's do. `mem` holds what was written, by address; with `refuse_write` set every write is an error.
 ---@return table
 local function memory_session()
   local format = require("wkddap.memory.format")
   local s = {
-    capabilities = { supportsReadMemoryRequest = true },
+    capabilities = { supportsReadMemoryRequest = true, supportsWriteMemoryRequest = true },
     config = { type = "gdb" },
     current_frame = { id = 7 },
     requests = {},
+    mem = {},
   }
   function s:request(command, args, cb)
     table.insert(self.requests, command)
@@ -49,12 +50,22 @@ local function memory_session()
         local data = {}
         for i = 0, args.count - 1 do
           local a = addr + i
-          data[#data + 1] = (a >= BASE and a < BASE + 512) and (0x41 + a - BASE) % 256 or 0
+          data[#data + 1] = self.mem[a]
+            or (a >= BASE and a < BASE + 512) and (0x41 + a - BASE) % 256
+            or 0
         end
         cb(
           nil,
           { address = format.hex_address(addr), data = format.encode(data), unreadableBytes = 0 }
         )
+      elseif command == "writeMemory" and self.refuse_write then
+        cb({ message = "Cannot access memory" }, nil)
+      elseif command == "writeMemory" then
+        local addr = format.parse_address(args.memoryReference) + (args.offset or 0)
+        for i, b in ipairs(format.decode(args.data)) do
+          self.mem[addr + i - 1] = b
+        end
+        cb(nil, nil) -- GDB answers with an empty body
       else
         cb({ message = "unsupported: " .. command }, nil)
       end

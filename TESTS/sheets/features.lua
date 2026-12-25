@@ -21,6 +21,12 @@ return {
     docs = "docs/FEATURES/LANGUAGES.md",
   },
   {
+    id = "dap.memory-edit",
+    title = "The memory view edits a byte or flips a bit of the debuggee and takes the write back",
+    surface = { "command:Dap memory" },
+    docs = "docs/FEATURES/MEMORY.md",
+  },
+  {
     id = "dap.memory-companion",
     title = "The memory view in a companion window: a second Neovim shows the bytes of the debuggee",
     surface = { "command:Dap memory-window", "lua:wkddap.memory.open" },
