@@ -113,6 +113,22 @@ return {
     { wait = [[_G.noted("nothing to undo")]], timeout = 5000 },
     { expect = [[_G.writes() == 5]], note = "nothing left, nothing written" },
 
+    -- not `home` this time: a question left without an answer keeps the cursor on its bit
+    { keys = "bl" },
+    { wait = [[_G.shows("01000001")]], timeout = 5000 },
+    { input = "e" },
+    { wait = [[_G.asks("Byte at 0x")]], timeout = 5000 },
+    { input = "<Esc>" },
+    { wait = [[_G.view()]], timeout = 5000 },
+    { keys = "<Space>" },
+    { wait = [[_G.writes() == 6]], timeout = 5000 },
+    {
+      expect = [[_G.mem() == "0=01"]],
+      note = "e, <Esc>, <Space>: the second bit is flipped, not the first",
+    },
+    { keys = "u" },
+    { wait = [[_G.mem() == ""]], timeout = 5000 },
+
     { keys = "q" },
     {
       wait = [[require("wkddap.memory").state() == nil]],
