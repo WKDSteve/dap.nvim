@@ -224,4 +224,31 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
     end, 5))
     assert.truthy(result()[1]:find("/toolchains/c/", 1, true))
   end)
+
+  -- An autocommand runs like this since Neovim 0.13. Before, it had a coroutine of its own; `gsub`
+  -- calls its callback in the running one on every version.
+  it("waits for rustc in a callback that a C function calls inside a coroutine", function()
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.system = function(argv, opts, on_exit)
+      procs[#procs + 1] = { argv = argv, cwd = opts.cwd, on_exit = on_exit }
+      local i = #procs
+      return {
+        wait = function()
+          finish(i, "/toolchains/d")
+        end,
+      }
+    end
+    local rust = reload()
+    rust.load()
+    local init = package.loaded["dap"].configurations.rust[1].initCommands
+    local ok, err, result
+    coroutine.wrap(function()
+      ok, err = pcall(string.gsub, "x", "x", function()
+        result = init()
+      end)
+    end)()
+    assert.is_true(ok, tostring(err))
+    assert.are.equal(1, #procs)
+    assert.truthy(result[1]:find("/toolchains/d/", 1, true))
+  end)
 end)
