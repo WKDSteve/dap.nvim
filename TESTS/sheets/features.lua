@@ -32,6 +32,7 @@ return {
     surface = { "command:Dap memory-window", "lua:wkddap.memory.open" },
     docs = "docs/FEATURES/MEMORY.md",
   },
+  -- No sheet: needs nvim-dap, a real adapter and a program to debug, none of them dependencies of the suite.
   {
     id = "dap.debug-session",
     title = "A debug session starts the language's debug adapter (codelldb, debugpy, delve, js-debug, gdb, ...)",
@@ -39,6 +40,7 @@ return {
     docs = "docs/FEATURES/CONTROLS.md",
     perf = "manual:nvim-dap starts the adapter, not dap.nvim; needs nvim-dap, a real adapter and a program to debug, none of them on CI",
   },
+  -- No sheet: needs a real adapter that sends runInTerminal.
   {
     id = "dap.run-in-terminal",
     title = "A debuggee the adapter asks to run in a terminal (runInTerminal) runs in a terminal.nvim window",
@@ -46,6 +48,7 @@ return {
     docs = "docs/integrations.md",
     perf = "manual:the start belongs to terminal.nvim and needs a real adapter that sends runInTerminal",
   },
+  -- No sheet: needs nvim-dap and one-small-step-for-vimkind, no dependencies of the suite.
   {
     id = "dap.lua-osv-server",
     title = "Debugging Neovim Lua: launch_server() starts one-small-step-for-vimkind's server in the debuggee",
