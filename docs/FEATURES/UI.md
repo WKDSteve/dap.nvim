@@ -66,10 +66,10 @@ Soft dependency: wires `nvim-dap-virtual-text` with dap.nvim's default config
 (commented variables shown, changed-variable highlighting, stop-reason text)
 if the plugin is installed; a no-op otherwise. The plugin has a single global
 `setup()`, so `ui.virtual_text` decides who configures it: `true` applies
-dap.nvim's defaults and `false` means dap.nvim never calls it — your own plugin
-spec's `opts` stay in force. An options table is currently rejected by the
-option check (it is not a boolean) and the default `true` is used instead.
+dap.nvim's defaults, a table is passed to that `setup()` as given, and `false`
+means dap.nvim never calls it — your own plugin spec's `opts` stay in force.
 
 - **Module:** `lua/wkddap/ui/virtual_text.lua` (`setup`), `lua/wkddap/config/init.lua`
   (`M.virtual_text`)
-- **Config:** `opts.ui.virtual_text` (default `true`; `false` to opt out)
+- **Config:** `opts.ui.virtual_text` (default `true`; a table of
+  nvim-dap-virtual-text options, or `false` to opt out)

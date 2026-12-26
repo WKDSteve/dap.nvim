@@ -25,6 +25,10 @@ lua/wkddap/
     provider.lua                Resolves + dispatches to the active panel UI
     dapview.lua                 nvim-dap-view wiring (default)
     dapui.lua                   nvim-dap-ui wiring (opt-in)
+    listeners.lua               registers the nvim-dap listeners (panel UI, memory view)
+  integrations/                 Soft-dependency bridges
+    menu.lua                    context-menu entries
+    terminal.lua                `runInTerminal` in a terminal.nvim terminal
   memory/                       Memory view (:Dap memory) over DAP readMemory/writeMemory
     init.lua                    session/capability checks, target resolution, requests,
                                 undo stack, nvim-dap session-lifetime listeners
@@ -53,11 +57,11 @@ break every other plugin's `require("dap")`.
 
 No command is ever shell-interpolated: adapter definitions and `vim.system`
 calls (e.g. `languages/zig.lua`'s `zig build` step) pass argv as a table, and
-`utils/validation.lua`'s process picker (`ps -eo pid,comm`) is a fixed
-string, not built from user input. Paths and breakpoint conditions typed via
-`:Dap conditional-breakpoint`/`log-point` or the `program()` prompts are
-user-supplied by design — this is a local debugger config layer, not a
-network-facing surface — and are normalized (`utils/paths.lua`) rather than
-executed. `.gitattributes` pins line endings to LF so `stylua`/`luacheck`
+`utils/validation.lua`'s process listing (`ps -eo pid,comm`, `tasklist` on
+Windows) is a fixed argv, not built from user input. Breakpoint conditions, log
+messages and the `program()` paths are user-supplied by design — this is a
+local debugger config layer, not a network-facing surface. Paths are
+normalized (`utils/paths.lua`); conditions and log messages go to nvim-dap as
+typed. `.gitattributes` pins line endings to LF so `stylua`/`luacheck`
 (see CI) behave the same on every contributor's checkout regardless of their
 local `core.autocrlf`.
