@@ -40,31 +40,33 @@ claim that name.
 
 | Path | Contains |
 | --- | --- |
-| `lua/wkddap/adapters/` | One file per adapter: how to find its binary and how to launch it |
-| `lua/wkddap/configurations/` | The launch configurations offered per filetype |
-| `lua/wkddap/languages/` | The per-language wiring that ties an adapter to its configurations |
-| `lua/wkddap/ui/` | Panel UI provider selection (nvim-dap-view, nvim-dap-ui) |
+| `lua/wkddap/adapters/` | Orchestrates adapter registration and applies your `adapters` overrides |
+| `lua/wkddap/configurations/` | Orchestrates loading of launch configurations and your `configurations` overrides |
+| `lua/wkddap/languages/` | One file per language: adapter (`setup()`) and launch configurations (`load()`) |
+| `lua/wkddap/ui/` | Signs, highlights, panel UI provider, virtual text |
 | `lua/wkddap/bindings/` | The `:Dap` route tree and the default keymaps |
-| `lua/wkddap/config/` | Defaults and `setup()` validation |
-| `lua/wkddap/integrations/` | Soft-dependency bridges (context-menu entries) |
-| `lua/wkddap/core/`, `utils/` | Adapter discovery, validation, shared helpers |
+| `lua/wkddap/config/` | Defaults, `setup()` validation, adapter binary table and discovery |
+| `lua/wkddap/integrations/` | Soft-dependency bridges (context-menu entries, terminal.nvim) |
+| `lua/wkddap/memory/` | The memory view |
+| `lua/wkddap/core/`, `utils/` | nvim-dap presence check and state, shared helpers |
 | `docs/` | Everything the README links to |
 | `TESTS/` | The spec suite, mirroring `lua/wkddap/`'s paths |
 
 ## Adding a language
 
-1. Add the adapter under `lua/wkddap/adapters/`: where its binary lives, in what
-   order to look, and what a working invocation is. Include the Mason name if
-   Mason ships it.
-2. Add the launch configurations under `lua/wkddap/configurations/`. Prefer
-   several small named configs over one config with prompts for everything.
-3. Wire the two together in `lua/wkddap/languages/`, and append rather than
-   replace when a filetype already has configurations — that is how the Chrome
-   configs coexist with the Node ones.
-4. Teach `health.lua` to report on the new adapter.
-5. Add the row to [`FEATURES/LANGUAGES.md`](FEATURES/LANGUAGES.md) and the
+1. Add `lua/wkddap/languages/<lang>.lua` with `setup()` (registers the adapter,
+   with a working invocation) and `load()` (the launch configurations). Prefer
+   several small named configs over one config with prompts for everything, and
+   append rather than replace when a filetype already has configurations — that
+   is how the Chrome configs coexist with the Node ones.
+2. Add the binary (and its Mason name, if Mason ships it) to
+   `adapter_binaries` in `lua/wkddap/config/init.lua`, plus any aliases to
+   `language_aliases`.
+3. Add the language to `SUPPORTED_LANGUAGES` in `lua/wkddap/registry.lua`;
+   `:checkhealth wkddap` then reports on it by itself.
+4. Add the row to [`FEATURES/LANGUAGES.md`](FEATURES/LANGUAGES.md) and the
    installation note to [`installation.md`](installation.md).
-6. Add a spec under `TESTS/`.
+5. Add a spec under `TESTS/`.
 
 ## Tests
 

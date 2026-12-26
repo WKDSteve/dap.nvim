@@ -15,7 +15,7 @@ when that switch or `menu.enable` is off).
 local dap_menu = require("wkddap.integrations.menu")
 
 local items = dap_menu.items()   -- { { name, cmd, rtxt }, … } (possibly empty)
-local sub   = dap_menu.submenu() -- { name = "  DAP", items = {…} } | nil
+local sub   = dap_menu.submenu() -- { name = "DAP", items = {…}, icon = … } | nil
 
 -- e.g. in a RightMouse handler:
 --   require("ui.contextmenu").open(dap_menu.items())
@@ -47,9 +47,9 @@ job of a [terminal.nvim](https://github.com/WKDSteve/terminal.nvim) terminal nam
 the earlier terminal. The terminal stays open after the program ends (exit code visible).
 
 - Off by default; needs terminal.nvim (without it nothing is installed and nvim-dap keeps its handler).
-- Applies to the adapters registered by `setup()` and their `adapters` overrides; an adapter you
-  register yourself afterwards, or one that already has its own `runInTerminal` handler, is left
-  alone. `require("wkddap.integrations.terminal").handler(opts)` is the handler, for wiring by hand.
+- Applies to every adapter nvim-dap knows when `setup()` runs (its own, the `adapters` overrides and
+  ones registered before); an adapter you register yourself afterwards, or one that already has its
+  own `runInTerminal` handler, is left alone. `require("wkddap.integrations.terminal").handler(opts)` is the handler, for wiring by hand.
 - If the terminal cannot start, the adapter gets an error answer instead of a silent fallback: the
   handler of nvim-dap itself is not reachable from outside.
 
