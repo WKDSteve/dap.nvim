@@ -34,6 +34,10 @@ local SCHEMA = {
   keymaps = { "table" },
   ["ui.dap_view"] = "table",
   ["ui.dap_ui"] = "table",
+  -- `true`/`false`, or an option table for nvim-dap-virtual-text's `setup()`.
+  ["ui.virtual_text"] = "boolean|table",
+  -- A `vim.log.levels` value or its name; `core.setup` checks the value.
+  log_level = "number|string",
   -- A page is 16 rows of 16 bytes: more context rows would push the target
   -- off the page the view opens on.
   ["memory.context_rows"] = { "number", min = 0, max = 15 },

@@ -90,6 +90,17 @@ describe("wkddap.config.setup(): option validation", function()
     assert.are.same({}, config.issues())
   end)
 
+  it("accepts a ui.virtual_text option table and a log_level name", function()
+    local config = reload()
+    local cfg = config.setup({ ui = { virtual_text = { all_frames = true } }, log_level = "debug" })
+
+    assert.are.same({}, config.issues())
+    assert.are.same({ all_frames = true }, cfg.ui.virtual_text)
+    assert.are.equal("debug", cfg.log_level)
+    assert.are.equal(false, config.setup({ ui = { virtual_text = false } }).ui.virtual_text)
+    assert.are.same({}, config.issues())
+  end)
+
   it("memory.context_rows defaults to 4 and accepts whole numbers 0..15 only", function()
     local config = reload()
     assert.are.equal(4, config.get().memory.context_rows)
