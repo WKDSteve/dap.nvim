@@ -106,29 +106,29 @@ assigned, which is what keeps whichever of the two modules loads second from
 dropping the other's entries. In practice that means both sets show up in the
 configuration picker for a `.ts` file, and reading the name is how you choose.
 
-`bash` covers `sh`/`bash`/`zsh`/`ksh` through one configuration and leaves
-`pathBashdb*` empty so the adapter's bundled bashdb is used — which is what
-works on a machine with no separate bashdb installed, Windows in particular.
+`bash` covers `sh`/`bash`/`zsh`/`ksh` through one configuration. `pathBashdb`
+is a `bashdb` found on `PATH`, else empty, so the adapter's bundled bashdb is
+used — which is what works on a machine with no separate bashdb installed,
+Windows in particular.
 `csharp` prompts for the DLL path and resolves its adapter through Mason or
 `$PATH` rather than a fixed location.
 
 ## Gotchas worth knowing before you hit them
 
-**Rust pretty-printers degrade silently, not loudly.** The Rust launch
-config's `initCommands` shells out to `rustc --print sysroot` and then reads
-`<sysroot>/lib/rustlib/etc/lldb_commands` with a plain `io.open`. If `rustc`
-isn't on `$PATH`, or that file doesn't exist for the installed toolchain,
-`io.open` just returns `nil` — the loop over its lines is skipped, and you
-get a session with `command script import` but no pretty printers, no error
-message at all. If Rust structs display as raw memory instead of readable
-values, check `rustc --print sysroot` from a shell first.
+**Rust pretty-printers can be missing without much noise.** The Rust launch
+config's `initCommands` takes the sysroot from `rustc --print sysroot` (looked
+up in the background) and then reads
+`<sysroot>/lib/rustlib/etc/lldb_commands` with a plain `io.open`. Without a
+sysroot (no `rustc` on `$PATH`, or the lookup failed) you get a warning and a
+session without the pretty-printers. If the sysroot is there but that file is
+not, `io.open` returns `nil`: you get `command script import` but none of the
+file's commands, and no message. If Rust structs display as raw memory instead
+of readable values, check `rustc --print sysroot` from a shell first.
 
-**Zig's "build first" config runs `zig build` synchronously.** The second
-Zig launch config (`Launch (build first)`) calls
-`vim.system({ "zig", "build" }):wait()` before prompting for the executable
-path — `:wait()` blocks the whole config resolution, and by extension the
-editor, until the build finishes. A slow build is a genuinely frozen Neovim
-until it's done, not a background task with a spinner.
+**Zig's "build first" config waits for `zig build`.** The second Zig launch
+config (`Launch (build first)`) runs `zig build` in the background and opens
+the executable prompt only when the build has finished. The editor stays
+usable; a failed build is reported and the prompt still opens.
 
 **The JS/TS and browser adapters launch whatever `js-debug-adapter`
 resolved to.** `config.get_adapter_path` (PATH, then Mason bin) decides both
@@ -149,10 +149,11 @@ time in the same session is a no-op with a warning
 changes short of restarting Neovim. Worth remembering while iterating on
 `opts` in a config file: `:source %` on the config won't re-apply anything.
 
-**Cancelling a prompt must always resume, or the launch hangs.** Conditional
-breakpoints, log points, and the JS/TS process picker all suspend the
-launch-config coroutine with `coroutine.yield()` while `ui.kit`
-shows a prompt. This is transparent in normal use (`<Esc>` cancels cleanly),
+**Cancelling a prompt must always resume, or the launch hangs.** The launch
+configurations that prompt (executable or DLL path, Lua host and port) and the
+JS/TS process picker suspend the launch-config coroutine with
+`coroutine.yield()` while `ui.kit` shows a prompt. The breakpoint prompts use
+plain callbacks instead. This is transparent in normal use (`<Esc>` cancels cleanly),
 but it's why every prompt in this codebase wires `on_cancel` as carefully as
 `on_submit` — a picker that could dismiss without resuming the coroutine
 would leave the debug session launch hanging indefinitely instead of just

@@ -11,8 +11,7 @@ require("wkddap").setup({
     provider = "dap-view",     -- "dap-view" | "dap-ui" | "auto" | "none"
     -- dap_view = {},          -- optional, passed to dap-view's setup()
     -- dap_ui = {},            -- optional, passed to dapui's setup()
-    virtual_text = true,  -- nvim-dap-virtual-text: true (dap.nvim's defaults),
-                          -- an options table (passed to its setup() as given),
+    virtual_text = true,  -- nvim-dap-virtual-text: true (dap.nvim's defaults)
                           -- or false (your own plugin spec owns its setup())
     signs = true,          -- gutter signs
     highlights = true,     -- default highlight groups
@@ -46,7 +45,7 @@ require("wkddap").setup({
 
   -- Start the debuggee in a terminal.nvim terminal named `dap:<configuration name>` (it shows up in
   -- `:Terminal list`, can be hidden and toggled back) instead of nvim-dap's own buffer. Needs
-  -- terminal.nvim. Applies to the adapters registered by setup() and their overrides.
+  -- terminal.nvim. Applies to every adapter nvim-dap knows when setup() runs.
   terminal = { enable = false, layout = "split", name = "dap" },
 
   -- Memory view (`:Dap memory`, docs/FEATURES/MEMORY.md). Like Visual Studio's
@@ -78,7 +77,7 @@ require("wkddap").setup({
   auto_install = false,  -- install missing required adapters via `:MasonInstall`
                           -- (mason.nvim must be installed separately)
   -- Level of nvim-dap's own log file (handed to `dap.set_log_level()`):
-  -- a vim.log.levels value or a name such as "debug".
+  -- a vim.log.levels value.
   log_level = vim.log.levels.WARN,
 })
 ```
@@ -86,9 +85,10 @@ require("wkddap").setup({
 Every key is independently overridable — set only what you want to change.
 
 Options are checked before they are merged. An unknown key — at the top level
-or inside `ui`, `which_key`, `autocmds`, `menu`, `memory` — is ignored with a warning
-that names the nearest known key (`keymaps = { enabled = false }` →
-"did you mean 'keymaps.enable'?"), and an option table given as something
+or inside `ui`, `which_key`, `autocmds`, `menu`, `integrations`, `terminal`,
+`memory` — is ignored with a warning
+that names the nearest known key (`which_key = { enabled = false }` →
+"did you mean 'which_key.enable'?"), and an option table given as something
 other than a table (`keymaps = false`) falls back to that table's defaults.
 Both are listed again under `:checkhealth wkddap`. `keymaps` also accepts
 per-action overrides (`toggle_breakpoint = "<leader>xb"`, `eval = false`), so

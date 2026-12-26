@@ -94,7 +94,7 @@ packer.nvim: >lua
       provider = "dap-view",  -- "dap-view"|"dap-ui"|"auto"|"none"
       -- dap_view = {},       -- optional, passed to dap-view's setup()
       -- dap_ui = {},         -- optional, passed to dapui's setup()
-      virtual_text = true,    -- true | false | options table for its setup()
+      virtual_text = true,    -- true | false
       signs = true,
       highlights = true,
     },
@@ -150,7 +150,7 @@ packer.nvim: >lua
     -- must be installed separately).
     auto_install = false,
     -- Level of nvim-dap's own log file (handed to |dap.set_log_level()|):
-    -- a vim.log.levels value or a name such as "debug".
+    -- a vim.log.levels value.
     log_level = vim.log.levels.WARN,
   })
 <
@@ -310,7 +310,7 @@ already-enabled languages).
 ==============================================================================
 8. ARCHITECTURE                                                  *wkddap-architecture*
 
-See the "Architecture" section of README.md for the full module tree.
+See docs/architecture.md for the full module tree.
 Each language's adapter and launch configurations live together in a single
 `lua/wkddap/languages/<lang>.lua` module (`setup()` + `load()`), required by
 `adapters/init.lua` (via `registry.register()`) and `configurations/init.lua`

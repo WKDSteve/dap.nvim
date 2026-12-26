@@ -34,7 +34,7 @@ lua/wkddap/
                                 (lib.nvim.companion: a second nvim in its own terminal)
   bindings/                     Every user-facing trigger — registration only
     init.lua                    orchestrates usercmds/keymaps/autocmds
-    usercmds/init.lua            registers all :Dap* user commands
+    usercmds/init.lua            registers the :Dap user command and its subcommands
     keymaps/init.lua             default keymaps under the configurable prefix;
                                  also hands which-key the prefix group label
     autocmds/init.lua            cursorline in the dap-ui windows

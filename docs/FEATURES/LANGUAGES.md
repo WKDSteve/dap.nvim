@@ -2,16 +2,17 @@
 
 Every language lives in its own `lua/wkddap/languages/<lang>.lua` module with
 a `setup()` (registers `dap.adapters.*`) and a `load()` (registers
-`dap.configurations.*`). Both are only called for languages that are
-requested (`opts.languages`, empty = all) *and* whose adapter is actually
-resolvable — an unavailable binary means that language is silently skipped,
-not a hard error (see [HEALTH.md](HEALTH.md) for how to see why).
+`dap.configurations.*`). Both are called for the requested languages
+(`opts.languages`, empty = all), but `setup()` only runs when the adapter is
+actually resolvable: an unavailable binary means that language gets no adapter,
+silently and without a hard error (see [HEALTH.md](HEALTH.md) for how to see
+why). `load()` runs either way, so its configurations are listed even then.
 
 ## Multi-language debug adapters & launch configs
 
 Registers nvim-dap adapters and ready-to-use launch configurations for eleven
-targets, each isolated in its own module and only wired when its binary/plugin
-is actually available.
+targets, each isolated in its own module; an adapter is only wired when its
+binary/plugin is actually available.
 
 - **Module:** `lua/wkddap/languages/*.lua` (`setup`, `load`)
 - **Config:** `opts.languages` (default: empty, meaning all)
@@ -26,7 +27,7 @@ is actually available.
 | Rust | CodeLLDB | Cargo-friendly; bootstraps `rustc`'s own LLDB pretty-printers via `initCommands` |
 | Zig | CodeLLDB/`lldb` | Two configs: plain launch, and "build first" which runs `zig build` before launching |
 | Assembly | GDB | NASM/GAS/AT&T filetypes, `stopAtBeginningOfMainSubprogram = false` |
-| Bash | `bash-debug-adapter` | One config shared by `sh`/`bash`/`zsh`/`ksh`; `pathBashdb*` left empty so the adapter's bundled bashdb is used |
+| Bash | `bash-debug-adapter` | One config shared by `sh`/`bash`/`zsh`/`ksh`; `pathBashdb` is a `bashdb` found on `PATH`, else empty so the adapter's bundled bashdb is used (`pathBashdbLib` stays empty) |
 | C#/.NET | `netcoredbg` | Prompts for the DLL path, defaulting into `bin/Debug/`; hands netcoredbg native (backslash) paths on Windows without touching `'shellslash'` |
 | Browser | `js-debug-adapter` (`pwa-chrome`) | Attach (port 9222) + Launch configs, appended to JS/TS/JSX/TSX/Astro so the node configs are not replaced |
 
@@ -36,7 +37,7 @@ which registered them at module load and was never required by anything. Its
 `javascript` modules here already cover them, with more configurations.
 
 Several launch configs prompt interactively for a value (executable path,
-host/port, breakpoint condition) via `ui.kit`, using nvim-dap's own
+host/port) via `ui.kit`, using nvim-dap's own
 `coroutine.wrap()`-based config resolution: the config function suspends with
 `coroutine.yield()` and the prompt's `on_submit`/`on_cancel` resumes it.
 
@@ -48,9 +49,9 @@ there still means the default the title announces.
 ## Language adapter registry
 
 Tracks which languages are registered vs. enabled, resolves aliases before
-validating, and is the single gate `setup()` calls through — a language that
-fails validation is skipped with a warning instead of aborting the rest of
-setup.
+validating, and is the gate `setup()` registers adapters through — a language
+that fails validation is skipped, without a startup notification, instead of
+aborting the rest of setup (`register_all` called directly warns per language).
 
 - **Module:** `lua/wkddap/registry.lua` (`register`, `register_all`,
   `is_enabled`, `validate`, `stats`)
@@ -61,8 +62,8 @@ setup.
 - **Module:** `lua/wkddap/config/init.lua` (`get_adapter_path`,
   `validate_adapter`)
 
-Before any adapter or launch config is registered, dap.nvim resolves the
-underlying binary and validates it is actually present.
+Before an adapter is registered, dap.nvim resolves the underlying binary and
+validates it is actually present.
 
 ### Resolution order
 
@@ -77,7 +78,8 @@ underlying binary and validates it is actually present.
 ### Required vs. optional
 
 Each entry in `config.adapter_binaries` carries a `required` flag. A missing
-*required* adapter (JS, Go, Python, C, Rust, Zig, Assembly) produces a
+*required* adapter (JS, Go, Python, C, Rust, Zig, Assembly, Bash, C#, Browser)
+produces a
 specific error — naming the Mason package to install, or saying to install it
 manually when there is no Mason package (GDB). A missing *optional* one
 (currently only Lua/OSV) is reported but does not block setup.

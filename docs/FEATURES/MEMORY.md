@@ -22,7 +22,7 @@ same view opens read-only in a [companion window](#companion-window-second-monit
 :Dap memory &buffer        " an expression the adapter evaluates to an address
 :Dap memory ptr            " a pointer variable: its value is the address
 :Dap memory 0x404010       " a literal address (hex, or plain decimal)
-:Dap memory                " prompts (pre-filled with &<word under cursor>)
+:Dap memory                " prompts (pre-filled with the last target, else &<word under cursor>)
 ```
 
 A literal hex address is sent as is (a decimal one as the exact same number

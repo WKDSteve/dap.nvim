@@ -1,7 +1,7 @@
 # Controls
 
 Every user-facing trigger — keymaps, the `:Dap` user command, which-key
-integration, and the one autocmd pair dap.nvim registers itself. Full
+integration, and the cursorline autocmd dap.nvim registers itself. Full
 reference table: [../BINDINGS.md](../BINDINGS.md).
 
 ## Default keymaps under a configurable prefix
