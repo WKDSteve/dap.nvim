@@ -241,6 +241,9 @@ One command, :Dap <subcommand> (built via lib.nvim.bindings.usercmd.composer, wi
   :Dap conditional-breakpoint [condition]      *:Dap-conditional-breakpoint*
                     Prompts for the condition when omitted.
   :Dap log-point [message]                              *:Dap-log-point*
+                    Both keep the rest of the breakpoint on the line: a
+                    condition keeps its log message and hit condition, a log
+                    message its condition.
                     Prompts for the message when omitted.
   :Dap list-breakpoints                                *:Dap-list-breakpoints*
   :Dap toggle-ui                                              *:Dap-toggle-ui*
