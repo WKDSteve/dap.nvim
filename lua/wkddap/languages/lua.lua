@@ -89,7 +89,8 @@ end
 
 --- Start debug server for current Neovim instance
 ---@param port? integer Port number (default: 8086)
----@return boolean success
+---@return boolean success false when OSV started none (port taken, a server is
+---  running already, Neovim waits for input)
 function M.launch_server(port)
   local ok, osv = pcall(require, "osv")
   if not ok then
@@ -98,7 +99,18 @@ function M.launch_server(port)
   end
 
   port = port or 8086
-  osv.launch({ port = port })
+  -- OSV answers the server it started, and nil after showing why there is none.
+  local launched, server = pcall(osv.launch, { port = port })
+  if not launched or not server then
+    notify.error(
+      string.format(
+        "No debug server started on port %d%s",
+        port,
+        launched and " (:messages has the reason)" or ": " .. tostring(server)
+      )
+    )
+    return false
+  end
   notify.info(string.format("Debug server started on port %d", port))
   return true
 end
