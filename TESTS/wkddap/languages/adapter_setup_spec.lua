@@ -237,22 +237,45 @@ describe("wkddap.languages.lua launch_server()", function()
   end)
 end)
 
---- Without a virtual environment the interpreter is looked up on PATH, and Windows has no
---- `python3` there beyond the Store's stand-in.
-describe("wkddap.languages.python pythonPath without a virtual environment", function()
-  local venv, cross
+--- Which interpreter a Python program is started with: the activated environment, one of the project, then PATH
+--- (on Windows never the Store's stand-in under WindowsApps).
+describe("wkddap.languages.python pythonPath", function()
+  local saved = {}
+  local root
 
   before_each(function()
-    venv, cross = vim.env.VIRTUAL_ENV, package.loaded["lib.nvim.cross"]
+    saved = {
+      venv = vim.env.VIRTUAL_ENV,
+      path = vim.env.PATH,
+      cwd = vim.fn.getcwd(),
+      system = vim.system,
+      cross = package.loaded["lib.nvim.cross"],
+    }
     vim.env.VIRTUAL_ENV = nil
+    root = vim.fs.normalize(vim.fn.tempname())
+    vim.fn.mkdir(root .. "/project/src", "p")
+    vim.fn.chdir(root .. "/project/src")
+    vim.cmd("enew!")
   end)
 
   after_each(function()
-    vim.env.VIRTUAL_ENV = venv
-    package.loaded["lib.nvim.cross"] = cross
+    vim.fn.chdir(saved.cwd)
+    vim.env.VIRTUAL_ENV = saved.venv
+    vim.env.PATH = saved.path
+    vim.system = saved.system
+    package.loaded["lib.nvim.cross"] = saved.cross
     package.loaded["dap"] = nil
     package.loaded["wkddap.languages.python"] = nil
+    vim.fn.delete(root, "rf")
   end)
+
+  local function file(path)
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    vim.fn.writefile({}, path)
+    return path
+  end
+
+  local ABORT = {}
 
   local function interpreter(windows)
     package.loaded["lib.nvim.cross"] = {
@@ -261,13 +284,69 @@ describe("wkddap.languages.python pythonPath without a virtual environment", fun
       end,
     }
     package.loaded["wkddap.languages.python"] = nil
-    package.loaded["dap"] = { adapters = {}, configurations = {} }
+    package.loaded["dap"] = { adapters = {}, configurations = {}, ABORT = ABORT }
     require("wkddap.languages.python").load()
     return package.loaded["dap"].configurations.python[1].pythonPath()
   end
 
-  it("is python on Windows and python3 elsewhere", function()
-    assert.are.equal("python", interpreter(true))
+  local function same(expected, got)
+    assert.are.equal(vim.fs.normalize(expected), vim.fs.normalize(got))
+  end
+
+  it("is python3 elsewhere without any virtual environment", function()
     assert.are.equal("python3", interpreter(false))
+  end)
+
+  it("takes the python on PATH on Windows, not the stand-in before it", function()
+    file(root .. "/Microsoft/WindowsApps/python.exe")
+    local real = file(root .. "/Python313/python.exe")
+    vim.env.PATH = root .. "/Microsoft/WindowsApps;" .. root .. "/Python313"
+    same(real, interpreter(true))
+  end)
+
+  it("starts nothing when only the stand-in is there", function()
+    file(root .. "/Microsoft/WindowsApps/python.exe")
+    vim.env.PATH = root .. "/Microsoft/WindowsApps"
+    vim.system = function()
+      return {
+        wait = function()
+          return { code = 9009 }
+        end,
+      }
+    end
+    assert.are.equal(ABORT, interpreter(true))
+  end)
+
+  it("takes a Python of the Store, which answers", function()
+    local store = file(root .. "/Microsoft/WindowsApps/python.exe")
+    vim.env.PATH = root .. "/Microsoft/WindowsApps"
+    vim.system = function()
+      return {
+        wait = function()
+          return { code = 0 }
+        end,
+      }
+    end
+    same(store, interpreter(true))
+  end)
+
+  it("prefers a venv of the project to the one on PATH", function()
+    vim.env.PATH = vim.fs.dirname(file(root .. "/Python313/python.exe"))
+    same(file(root .. "/project/.venv/Scripts/python.exe"), interpreter(true))
+    same(file(root .. "/project/venv/bin/python"), interpreter(false))
+  end)
+
+  it("finds the venv from the file when the working directory is elsewhere", function()
+    local python = file(root .. "/project/.venv/bin/python")
+    vim.fn.chdir(root)
+    vim.cmd("edit " .. vim.fn.fnameescape(root .. "/project/src/main.py"))
+    same(python, interpreter(false))
+    vim.cmd("bwipeout!")
+  end)
+
+  it("lets the activated environment win", function()
+    file(root .. "/project/.venv/bin/python")
+    vim.env.VIRTUAL_ENV = root .. "/active"
+    same(root .. "/active/bin/python", interpreter(false))
   end)
 end)
