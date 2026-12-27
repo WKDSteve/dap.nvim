@@ -829,8 +829,13 @@ end
 ---@param target string
 ---@param window Dap.MemoryWindow
 ---@param opts Dap.MemoryOpenOpts
-local function show(session, target, window, opts)
+---@param from? Dap.MemoryState the view a jump moves; when it was closed or its
+---  session ended while the adapter evaluated, nothing is shown
+local function show(session, target, window, opts, from)
   resolve(session, target, function(ref, err)
+    if from and (current ~= from or not usable(from)) then
+      return
+    end
     if not ref then
       notify().warn("Memory view: " .. tostring(err))
       return
@@ -949,12 +954,12 @@ local function prompt_default()
   return ""
 end
 
+---The answer may come much later: `on_text` looks up the session and the view
+---as they are then.
 ---@internal
----@param session table
----@param window Dap.MemoryWindow
----@param opts Dap.MemoryOpenOpts
+---@param on_text fun(text: string) gets the answer, when it is not blank
 ---@param on_closed? fun() called first, answered or not
-local function prompt(session, window, opts, on_closed)
+local function prompt(on_text, on_closed)
   on_closed = on_closed or function() end
   require("ui.kit").input({
     title = "Memory address or expression: ",
@@ -964,7 +969,7 @@ local function prompt(session, window, opts, on_closed)
       on_closed()
       text = text and vim.trim(text) or ""
       if text ~= "" then
-        show(session, text, window, opts)
+        on_text(text)
       end
     end,
   })
@@ -979,14 +984,20 @@ function M.jump(target)
     return
   end
   if target and vim.trim(target) ~= "" then
-    show(state.session, vim.trim(target), state.window, {})
+    show(state.session, vim.trim(target), state.window, {}, state)
   else
     local index, bit
     if state.view then
       index, bit = view_module(state).cursor_byte(state.view)
     end
     local cell = index and cell_at(state, index, bit)
-    prompt(state.session, state.window, {}, function()
+    prompt(function(text)
+      if current ~= state then
+        notify().warn("Memory view: it was closed meanwhile; open it again with :Dap memory.")
+      elseif usable(state) then
+        show(state.session, text, state.window, {}, state)
+      end
+    end, function()
       back_to_cell(state, cell)
     end)
   end
@@ -1009,7 +1020,13 @@ function M.open(target, opts)
   if target and vim.trim(target) ~= "" then
     show(session, vim.trim(target), window, opts)
   else
-    prompt(session, window, opts)
+    prompt(function(text)
+      -- The session the prompt was opened in may be over, and another one running.
+      local now = active_session()
+      if now then
+        show(now, text, window, opts)
+      end
+    end)
   end
 end
 
