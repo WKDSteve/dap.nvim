@@ -83,6 +83,15 @@ describe("wkddap.core.setup", function()
       assert.are.equal("ERROR", received())
     end)
 
+    it('takes the name "off", in any spelling, like vim.log.levels.OFF', function()
+      for _, name in ipairs({ "off", "OFF", "Off" }) do
+        local dap, received = dap_with_log_level()
+        package.loaded["dap"] = dap
+        reload().setup({ log_level = name })
+        assert.are.equal("ERROR", received(), name)
+      end
+    end)
+
     it("leaves nvim-dap's level alone when opts.log_level is nil", function()
       local dap, received = dap_with_log_level()
       package.loaded["dap"] = dap

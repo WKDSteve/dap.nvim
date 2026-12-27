@@ -79,8 +79,8 @@ require("wkddap").setup({
                           -- (mason.nvim must be installed separately)
   -- Level of nvim-dap's own log file (handed to `dap.set_log_level()`):
   -- a vim.log.levels value, or its name "trace" | "debug" | "info" | "warn" |
-  -- "error" (any case). Anything else is warned about and leaves nvim-dap's
-  -- own level; OFF (the value) is taken as "error", the string "off" is not accepted.
+  -- "error" | "off" (any case). Anything else is warned about and leaves
+  -- nvim-dap's own level; "off" is taken as "error", the quietest nvim-dap has.
   log_level = vim.log.levels.WARN,
 })
 ```

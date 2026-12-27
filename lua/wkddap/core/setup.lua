@@ -29,7 +29,10 @@ local DAP_LEVEL_NAMES = {
 ---@param level any
 ---@return nil
 local function apply_log_level(dap, level)
-  local name = DAP_LEVEL_NAMES[normalize.to_log_level(level)]
+  -- lib.nvim's to_log_level() knows no "off" (other callers rely on its nil), so the name is mapped here
+  local value = type(level) == "string" and level:lower() == "off" and vim.log.levels.OFF
+    or normalize.to_log_level(level)
+  local name = DAP_LEVEL_NAMES[value]
   if not name then
     notify.warn(
       string.format(
