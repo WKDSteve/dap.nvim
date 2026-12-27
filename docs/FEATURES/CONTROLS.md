@@ -71,6 +71,12 @@ cancel — nvim-dap reads an empty condition as "no condition", so clearing the
 prompt and pressing `<CR>` turns a conditional breakpoint back into a plain
 one. `<Esc>` cancels outright and changes nothing.
 
+nvim-dap replaces a breakpoint as a whole, so the rest of the one on the line
+is handed over again (prompts and `:Dap` arguments alike): a condition keeps
+the log message and the hit condition, a log message keeps the condition. A
+log point given a condition therefore stays a log point that logs only when it
+holds; submit an empty log message to make it stop.
+
 Added 2026-08-24, closing the flag/option audit's entry ("no way to reuse or
 edit a previous breakpoint condition/log point message — the prompt is always
 empty"). The three call sites that each had their own copy of the empty

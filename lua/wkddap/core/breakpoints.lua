@@ -22,6 +22,10 @@
 --- the prompt and pressing `<CR>` turns a conditional breakpoint back into a
 --- plain one. `<Esc>` still cancels outright and changes nothing.
 ---
+--- nvim-dap replaces a breakpoint as a whole, so what the one on the line has
+--- besides the value asked for is handed over again: a condition keeps the log
+--- message and the hit condition, a log message keeps the condition.
+---
 --- The breakpoint goes to the line the prompt was opened on. The prompt stays
 --- open while another window is visited, and nvim-dap sets a breakpoint at the
 --- cursor of the current one.
@@ -113,11 +117,47 @@ local function at_line(bufnr, lnum, fn)
   end)
 end
 
+---Set `value` as the `field` of the breakpoint at the cursor, keeping the rest
+---of the one that is there.
+---@internal
+---@param field "condition"|"logMessage"
+---@param value string
+local function set(field, value)
+  local bp = breakpoint_at(here()) or {}
+  local condition, message, hit = bp.condition, bp.logMessage, bp.hitCondition
+  if field == "condition" then
+    condition = value
+  else
+    message = value
+  end
+  local dap = require("dap")
+  if message ~= nil then
+    dap.set_breakpoint(condition, hit, message)
+  elseif hit ~= nil then
+    dap.set_breakpoint(condition, hit)
+  else
+    dap.set_breakpoint(condition)
+  end
+end
+
+---Give the breakpoint on the cursor line this condition, or set one with it.
+---@param condition string
+---@return nil
+function M.set_condition(condition)
+  set("condition", condition)
+end
+
+---Give the breakpoint on the cursor line this log message, or set one with it.
+---@param message string
+---@return nil
+function M.set_log_message(message)
+  set("logMessage", message)
+end
+
 ---@internal
 ---@param field "condition"|"logMessage"
 ---@param title string
----@param apply fun(value: string)
-local function ask(field, title, apply)
+local function ask(field, title)
   local bufnr, lnum = here()
   local line_now = remember_line(bufnr, lnum)
   require("ui.kit").input({
@@ -138,7 +178,7 @@ local function ask(field, title, apply)
         return
       end
       at_line(bufnr, target, function()
-        apply(value)
+        set(field, value)
       end)
     end,
   })
@@ -149,9 +189,7 @@ end
 --- Pre-filled with this line's existing condition, else the last one used.
 ---@return nil
 function M.prompt_condition()
-  ask("condition", "Breakpoint condition: ", function(condition)
-    require("dap").set_breakpoint(condition)
-  end)
+  ask("condition", "Breakpoint condition: ")
 end
 
 ---Prompt for a log-point message and set it on the line the cursor is on now.
@@ -159,9 +197,7 @@ end
 --- Pre-filled with this line's existing log message, else the last one used.
 ---@return nil
 function M.prompt_log_point()
-  ask("logMessage", "Log message: ", function(message)
-    require("dap").set_breakpoint(nil, nil, message)
-  end)
+  ask("logMessage", "Log message: ")
 end
 
 ---Forget the remembered values.

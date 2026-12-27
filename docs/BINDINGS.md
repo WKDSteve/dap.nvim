@@ -38,7 +38,9 @@ Each key is a named action that can be moved or dropped on its own, e.g.
 conditional-breakpoint` / `:Dap log-point`) open pre-filled: with this line's
 existing condition/log message if it has one, otherwise with the last one you
 submitted this session. Submitting an empty line clears the value — that is
-how you turn a conditional breakpoint back into a plain one — while `<Esc>`
+how you turn a conditional breakpoint back into a plain one. What else the
+breakpoint has stays (a condition keeps the log message and hit condition, a log
+message keeps the condition) — while `<Esc>`
 cancels and changes nothing. See
 [FEATURES/CONTROLS.md](FEATURES/CONTROLS.md#pre-filled-breakpoint-prompts).
 

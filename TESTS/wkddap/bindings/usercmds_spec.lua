@@ -106,6 +106,26 @@ describe("wkddap.bindings.usercmds", function()
     assert.are.same({ condition, condition, condition, condition }, got)
   end)
 
+  it("keeps the log message of the line's breakpoint when a condition is given", function()
+    reload().setup()
+    vim.cmd("enew!")
+    local got
+    package.loaded["dap"] = {
+      set_breakpoint = function(...)
+        got = { ... }
+      end,
+    }
+    package.loaded["dap.breakpoints"] = {
+      get = function(bufnr)
+        return { [bufnr] = { { line = 1, logMessage = "i={i}" } } }
+      end,
+    }
+    vim.cmd("Dap conditional-breakpoint i > 1")
+    package.loaded["dap"], package.loaded["dap.breakpoints"] = nil, nil
+
+    assert.are.same({ "i > 1", nil, "i={i}" }, got)
+  end)
+
   it("does not register any subcommand outside the expected set", function()
     reload().setup()
     local completions = vim.fn.getcompletion("Dap ", "cmdline")

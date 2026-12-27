@@ -267,3 +267,59 @@ describe("wkddap.core.breakpoints", function()
     end)
   end
 end)
+
+--- nvim-dap replaces a breakpoint as a whole: setting one field dropped the others.
+describe("wkddap.core.breakpoints keeps the rest of a breakpoint", function()
+  local calls, inputs, there
+
+  before_each(function()
+    breakpoints.forget()
+    calls, inputs, there = {}, {}, {}
+    vim.cmd("enew!")
+    package.loaded["dap"] = {
+      set_breakpoint = function(...)
+        table.insert(calls, { ... })
+      end,
+    }
+    package.loaded["dap.breakpoints"] = {
+      get = function(bufnr)
+        return { [bufnr] = { vim.tbl_extend("force", { line = 1 }, there) } }
+      end,
+    }
+    package.loaded["ui.kit"] = {
+      input = function(opts)
+        table.insert(inputs, opts)
+      end,
+    }
+  end)
+
+  after_each(function()
+    breakpoints.forget()
+    package.loaded["dap"] = nil
+    package.loaded["dap.breakpoints"] = nil
+    package.loaded["ui.kit"] = nil
+  end)
+
+  it("a condition keeps the log message and the hit condition", function()
+    there = { logMessage = "i={i}", hitCondition = "3" }
+    breakpoints.prompt_condition()
+    inputs[1].on_submit("i > 1")
+    assert.are.same({ "i > 1", "3", "i={i}" }, calls[1])
+  end)
+
+  it("a log message keeps the condition", function()
+    there = { condition = "i > 1" }
+    breakpoints.prompt_log_point()
+    inputs[1].on_submit("i={i}")
+    assert.are.same({ "i > 1", nil, "i={i}" }, calls[1])
+  end)
+
+  it("the value given to the command keeps them too", function()
+    there = { condition = "i > 1", hitCondition = "3" }
+    breakpoints.set_log_message("hit")
+    assert.are.same({ "i > 1", "3", "hit" }, calls[1])
+    there = { logMessage = "hit" }
+    breakpoints.set_condition("x")
+    assert.are.same({ "x", nil, "hit" }, calls[2])
+  end)
+end)

@@ -91,7 +91,7 @@ function M.setup()
         desc = "Conditional Breakpoint (condition, or prompts when omitted)",
         run = function(ctx)
           if #ctx.rest > 0 then
-            dap().set_breakpoint(typed_text(ctx))
+            require("wkddap.core.breakpoints").set_condition(typed_text(ctx))
             return
           end
           require("wkddap.core.breakpoints").prompt_condition()
@@ -102,7 +102,7 @@ function M.setup()
         desc = "Log Point (message, or prompts when omitted)",
         run = function(ctx)
           if #ctx.rest > 0 then
-            dap().set_breakpoint(nil, nil, typed_text(ctx))
+            require("wkddap.core.breakpoints").set_log_message(typed_text(ctx))
             return
           end
           require("wkddap.core.breakpoints").prompt_log_point()
