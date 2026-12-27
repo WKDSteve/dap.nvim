@@ -314,6 +314,17 @@ describe("wkddap.core.breakpoints keeps the rest of a breakpoint", function()
     assert.are.same({ "i > 1", nil, "i={i}" }, calls[1])
   end)
 
+  it("an empty log message is left out, so the breakpoint stops again", function()
+    there = { condition = "i > 1", logMessage = "i={i}" }
+    breakpoints.prompt_log_point()
+    inputs[1].on_submit("")
+    assert.are.same({ "i > 1" }, calls[1])
+
+    there = { condition = "i > 1", logMessage = "" }
+    breakpoints.set_condition("i > 2")
+    assert.are.same({ "i > 2" }, calls[2])
+  end)
+
   it("the value given to the command keeps them too", function()
     there = { condition = "i > 1", hitCondition = "3" }
     breakpoints.set_log_message("hit")
