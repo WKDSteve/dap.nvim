@@ -40,7 +40,17 @@ function M.ensure_installed(languages)
 
   table.sort(pkgs)
   notify.info(string.format("auto_install: installing via Mason: %s", table.concat(pkgs, ", ")))
-  vim.cmd("MasonInstall " .. table.concat(pkgs, " "))
+  -- The command exists only once mason.nvim was set up. setup() of dap.nvim calls this under a
+  -- pcall, so an error that is not reported here is not seen at all.
+  local ok, err = pcall(vim.cmd, "MasonInstall " .. table.concat(pkgs, " "))
+  if not ok then
+    notify.warn(
+      string.format(
+        "auto_install: :MasonInstall failed, nothing is installed (is mason.nvim set up?): %s",
+        tostring(err)
+      )
+    )
+  end
 end
 
 return M

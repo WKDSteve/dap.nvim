@@ -98,7 +98,9 @@ for all of them.
 - **Config:** `opts.auto_install` (default `false`)
 
 `mason.nvim` must be installed separately — if it isn't, this warns and does
-nothing (it does not install Mason itself).
+nothing (it does not install Mason itself). It also has to be set up
+(`require("mason").setup()`) before dap.nvim is: a `:MasonInstall` that fails
+is reported as a warning.
 
 ## Custom adapter/configuration overrides
 

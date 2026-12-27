@@ -76,6 +76,41 @@ describe("wkddap.utils.mason.ensure_installed()", function()
     assert.are.equal("MasonInstall codelldb delve", _G.__vim_cmd_calls[1])
   end)
 
+  it("says so when :MasonInstall fails (mason.nvim not set up)", function()
+    vim.cmd = function()
+      error("E492: Not an editor command: MasonInstall")
+    end
+    local warnings = {}
+    local notify_module = package.loaded["lib.nvim.notify"]
+    package.loaded["lib.nvim.notify"] = {
+      create = function()
+        return {
+          info = function() end,
+          warn = function(msg)
+            warnings[#warnings + 1] = msg
+          end,
+        }
+      end,
+    }
+    package.loaded["mason"] = {}
+    package.loaded["wkddap.config"] = {
+      language_aliases = {},
+      adapter_binaries = { python = { type = "binary", mason_pkg = "debugpy" } },
+      get_adapter_path = function(_)
+        return nil
+      end,
+    }
+    local mason = reload()
+    package.loaded["lib.nvim.notify"] = notify_module
+
+    assert.has_no.errors(function()
+      mason.ensure_installed({ "python" })
+    end)
+    package.loaded["wkddap.utils.mason"] = nil
+    assert.are.equal(1, #warnings)
+    assert.truthy(warnings[1]:find("E492", 1, true))
+  end)
+
   it("skips adapters without a mason_pkg (nothing Mason could install for them)", function()
     package.loaded["mason"] = {}
     package.loaded["wkddap.config"] = {
