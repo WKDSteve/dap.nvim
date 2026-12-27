@@ -117,6 +117,15 @@ local function at_line(bufnr, lnum, fn)
   end)
 end
 
+---`value`, or nil for an empty one. nvim-dap hands a `logMessage` to the adapter
+---as it is, so an empty one has to be left out to make the breakpoint stop.
+---@internal
+---@param value string|nil
+---@return string|nil
+local function filled(value)
+  return value ~= "" and value or nil
+end
+
 ---Set `value` as the `field` of the breakpoint at the cursor, keeping the rest
 ---of the one that is there.
 ---@internal
@@ -124,11 +133,12 @@ end
 ---@param value string
 local function set(field, value)
   local bp = breakpoint_at(here()) or {}
-  local condition, message, hit = bp.condition, bp.logMessage, bp.hitCondition
+  local condition, message = filled(bp.condition), filled(bp.logMessage)
+  local hit = filled(bp.hitCondition)
   if field == "condition" then
     condition = value
   else
-    message = value
+    message = filled(value)
   end
   local dap = require("dap")
   if message ~= nil then
