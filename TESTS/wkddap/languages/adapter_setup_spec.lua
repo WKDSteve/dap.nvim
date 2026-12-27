@@ -339,9 +339,9 @@ describe("wkddap.languages.python pythonPath", function()
   it("finds the venv from the file when the working directory is elsewhere", function()
     local python = file(root .. "/project/.venv/bin/python")
     vim.fn.chdir(root)
-    vim.cmd("edit " .. vim.fn.fnameescape(root .. "/project/src/main.py"))
+    -- Named, not edited: a python buffer would load the ftplugin, which wants a provider.
+    vim.api.nvim_buf_set_name(0, root .. "/project/src/main.py")
     same(python, interpreter(false))
-    vim.cmd("bwipeout!")
   end)
 
   it("lets the activated environment win", function()
