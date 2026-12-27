@@ -754,6 +754,63 @@ describe("wkddap.memory", function()
     end)
   end)
 
+  describe("a late answer to the address prompt", function()
+    local function over(s)
+      s.closed = true
+    end
+
+    it("reads from the session that is running when it is answered", function()
+      memory.open()
+      local old = session
+      over(old)
+      session = fake_session()
+      prompts[1].on_submit("0x404010")
+      assert.are.equal(0, #old.requests)
+      assert.are.equal(1, #session:sent("readMemory"))
+      assert.are.equal(session, memory.state().session)
+    end)
+
+    it("says so when no session is running any more", function()
+      memory.open()
+      local old = session
+      over(old)
+      session = nil
+      prompts[1].on_submit("0x404010")
+      assert.is_nil(memory.state())
+      assert.are.equal(0, #old.requests)
+      assert.is_not_nil(message_matching("no debug session is running"))
+    end)
+
+    it("does not bring a closed view back after a jump prompt", function()
+      memory.open("0x404010")
+      memory.jump()
+      memory.close()
+      prompts[1].on_submit("0x404110")
+      assert.is_nil(memory.state())
+      assert.are.equal(1, #session:sent("readMemory"))
+      assert.is_not_nil(message_matching("closed meanwhile"))
+    end)
+
+    it("leaves the view stale when its session ended before a jump prompt answered", function()
+      memory.open("0x404010")
+      memory.jump()
+      over(session)
+      prompts[1].on_submit("0x404110")
+      assert.is_true(memory.state().stale)
+      assert.are.equal(1, #session:sent("readMemory"))
+    end)
+
+    it("does not bring a closed view back when a jump is evaluated late", function()
+      memory.open("0x404010")
+      session.deferred = true
+      memory.jump("&buffer")
+      memory.close()
+      session:flush()
+      assert.is_nil(memory.state())
+      assert.are.equal(1, #session:sent("readMemory"))
+    end)
+  end)
+
   describe("session lifetime", function()
     it("marks the view stale when the session terminates, and refuses reads", function()
       memory.open("0x404010")

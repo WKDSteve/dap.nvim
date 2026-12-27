@@ -82,6 +82,9 @@ and puts the cursor on the target byte. The same applies to a jump with `a`.
   there and the cursor is back on it afterwards, also after `<Esc>`. When that
   cell is not on the page any more, or the view or the session is gone, nothing
   is written and a message says so.
+- The address prompt can be answered late: `:Dap memory` reads from the session
+  that is running then (and says so when there is none). A jump (`a`) whose view
+  was closed, or whose session ended, meanwhile shows nothing.
 - The **target byte** (its cell and its ASCII character) is highlighted with
   `WkddapMemoryTarget` (a default link to `Search`) whenever it is on the
   shown page. A written byte's `DiffText` has the higher priority; the
