@@ -254,6 +254,8 @@ describe("wkddap.languages.python pythonPath", function()
     vim.env.VIRTUAL_ENV = nil
     root = vim.fs.normalize(vim.fn.tempname())
     vim.fn.mkdir(root .. "/project/src", "p")
+    -- The working directory is read back resolved (macOS: /tmp is a link to /private/tmp).
+    root = vim.fs.normalize(vim.uv.fs_realpath(root))
     vim.fn.chdir(root .. "/project/src")
     vim.cmd("enew!")
   end)
