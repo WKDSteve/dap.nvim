@@ -739,6 +739,49 @@ describe("wkddap.memory", function()
       assert.are.equal(0x80, session.mem[BASE + 257])
     end)
 
+    it("undoes the write just sent, when `u` comes before its answer", function()
+      memory.open("0x404010")
+      session:flush()
+      memory.edit(1, 0x00)
+      session:flush()
+      memory.edit(2, 0x5a)
+      memory.undo() -- not the edit of byte 1
+      session:flush()
+      assert.are.equal(0x42, session.mem[BASE + 1])
+      assert.are.equal(0x00, session.mem[BASE])
+      local undo = memory.state().undo
+      assert.are.equal(1, #undo)
+      assert.are.equal(0, undo[1].offset)
+    end)
+
+    it("keeps no undo entry of a write that failed, `u` pressed or not", function()
+      memory.open("0x404010")
+      session:flush()
+      memory.edit(1, 0x00)
+      session:flush()
+      local original = session.request
+      session.request = function(self, command, args, cb)
+        if command == "writeMemory" then
+          table.insert(self.queue, function()
+            cb({ message = "Cannot access memory at address 0x404011" }, nil)
+          end)
+          return
+        end
+        return original(self, command, args, cb)
+      end
+
+      memory.edit(2, 0x5a)
+      session:flush()
+      assert.are.equal(1, #memory.state().undo)
+
+      memory.edit(2, 0x5a)
+      memory.undo() -- this write fails too
+      session:flush()
+      local undo = memory.state().undo
+      assert.are.equal(1, #undo)
+      assert.are.equal(0, undo[1].offset)
+    end)
+
     it("drops a read sent before a write, so the old byte does not come back", function()
       memory.open("0x404110")
       session:flush()

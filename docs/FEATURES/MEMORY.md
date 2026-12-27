@@ -204,9 +204,10 @@ second monitor and keep debugging in the first.
   builds on the first; when the write answers, the page is re-read — the view
   ends up showing what the adapter reports, not what was typed. Since only
   single bytes are written, **endianness never matters for an edit.**
-- **Undo** is the plugin's own stack, not the debuggee's: each successful
-  write records `{ reference, offset, old, new }`; `u` writes `old` back the
-  same way (and keeps the entry if that write fails). It survives paging and
+- **Undo** is the plugin's own stack, not the debuggee's: each write records
+  `{ reference, offset, old, new }` as it is sent, so `u` pressed before the
+  answer undoes that write; a write the adapter refuses is taken off again.
+  `u` writes `old` back the same way (and keeps the entry if that write fails). It survives paging and
   jumping (the entry remembers its own location) and lives as long as the
   view. A byte the program changed in between is overwritten by an undo all
   the same. Bytes with an undo entry on the current page are highlighted.
