@@ -6,6 +6,7 @@ local paths = require("wkddap.utils.paths")
 local exit_code = require("wkddap.utils.exit_code")
 local validation = require("wkddap.utils.validation")
 local notify = require("wkddap.utils.notify")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -38,7 +39,7 @@ function M.load()
     return false
   end
 
-  dap.configurations.zig = {
+  configurations.add(dap, "zig", {
     {
       name = "Launch",
       type = "lldb",
@@ -130,7 +131,7 @@ function M.load()
       cwd = "${workspaceFolder}",
       stopOnEntry = false,
     },
-  }
+  })
 
   return true
 end

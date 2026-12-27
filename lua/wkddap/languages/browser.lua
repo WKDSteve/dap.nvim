@@ -16,6 +16,7 @@
 --- directory the served source maps are relative to.
 
 local config = require("wkddap.config")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -78,12 +79,9 @@ function M.load()
     },
   }
 
-  -- Appended, not assigned: `javascript.lua` owns the node configurations for
-  -- the same filetypes, and whichever of the two loads second must not drop
-  -- the other's entries (javascript.lua appends for the same reason).
+  -- `javascript.lua` adds its node configurations to the same filetypes.
   for _, ft in ipairs(FILETYPES) do
-    dap.configurations[ft] = dap.configurations[ft] or {}
-    vim.list_extend(dap.configurations[ft], vim.deepcopy(browser_configs))
+    configurations.add(dap, ft, browser_configs)
   end
 
   return true

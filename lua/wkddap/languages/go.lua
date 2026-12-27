@@ -2,6 +2,7 @@
 --- Go: adapter (Delve) + launch configurations
 
 local config = require("wkddap.config")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -36,7 +37,7 @@ function M.load()
     return false
   end
 
-  dap.configurations.go = {
+  configurations.add(dap, "go", {
     {
       type = "go",
       name = "Debug",
@@ -56,7 +57,7 @@ function M.load()
       mode = "test",
       program = "${file}",
     },
-  }
+  })
 
   return true
 end

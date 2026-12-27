@@ -8,6 +8,7 @@ local validation = require("wkddap.utils.validation")
 local executable = require("wkddap.utils.executable")
 local exit_code = require("wkddap.utils.exit_code")
 local notify = require("wkddap.utils.notify")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -227,7 +228,7 @@ function M.load()
     return false
   end
 
-  dap.configurations.rust = {
+  configurations.add(dap, "rust", {
     {
       name = "Launch",
       type = "codelldb",
@@ -276,7 +277,7 @@ function M.load()
         return commands
       end,
     },
-  }
+  })
 
   return true
 end

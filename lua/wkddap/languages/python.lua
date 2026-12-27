@@ -5,6 +5,7 @@ local config = require("wkddap.config")
 local cross = require("lib.nvim.cross")
 local paths = require("wkddap.utils.paths")
 local notify = require("lib.nvim.notify").create("[dap.nvim.languages.python]")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -121,7 +122,7 @@ function M.load()
     return false
   end
 
-  dap.configurations.python = {
+  configurations.add(dap, "python", {
     {
       type = "python",
       request = "launch",
@@ -136,7 +137,7 @@ function M.load()
         return dap.ABORT
       end,
     },
-  }
+  })
 
   return true
 end

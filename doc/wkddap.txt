@@ -143,8 +143,10 @@ packer.nvim: >lua
     -- deep-merged over the built-in definition, a function replaces it.
     adapters = {},
 
-    -- Appended to a language's built-in configurations by default; add
-    -- `replace = true` to the list to replace them instead.
+    -- Added to a language's configurations; an entry with a built-in's name
+    -- takes its place. `replace = true` in the list replaces the whole list.
+    -- Entries of your own in dap.configurations are kept, the built-ins come
+    -- behind them, and on the same name yours wins.
     configurations = {},
 
     -- Install missing required adapters via `:MasonInstall` (mason.nvim

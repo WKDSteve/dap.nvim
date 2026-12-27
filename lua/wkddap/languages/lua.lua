@@ -3,6 +3,7 @@
 --- one-small-step-for-vimkind (OSV)
 
 local notify = require("lib.nvim.notify").create("[dap.nvim.languages.lua]")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -37,7 +38,7 @@ function M.load()
     return false
   end
 
-  dap.configurations.lua = {
+  configurations.add(dap, "lua", {
     {
       type = "nlua",
       request = "attach",
@@ -82,7 +83,7 @@ function M.load()
       host = "127.0.0.1",
       port = 8086,
     },
-  }
+  })
 
   return true
 end

@@ -10,9 +10,10 @@ local M = {}
 --- Load all configurations for specified languages
 ---@param languages string[] List of languages
 ---@param custom_configs table? Custom configuration overrides, keyed by
----  language. Each value is a list of dap config entries; by default it is
----  appended to the language's existing configurations. Set `replace = true`
----  alongside the entries to replace instead:
+---  language. Each value is a list of dap config entries; by default they are
+---  added to the language's existing configurations, and one with the name of
+---  an existing entry takes its place. Set `replace = true` alongside the
+---  entries to replace the whole list instead:
 ---  `{ replace = true, { type = "python", request = "launch", name = "…" } }`
 ---@return boolean success
 function M.load_all(languages, custom_configs)
@@ -27,11 +28,8 @@ function M.load_all(languages, custom_configs)
   -- Two `languages` entries can alias to the same module (typescript ->
   -- javascript, cpp -> c), and the default `languages` list
   -- (registry.available_languages()) lists both sides of every such pair.
-  -- Loading a module twice used to be harmless when a language module
-  -- assigned its dap.configurations[lang] outright, but a module that
-  -- appends instead (to coexist with a sibling module targeting the same
-  -- filetype key, e.g. javascript.lua/browser.lua both writing
-  -- "javascript") would otherwise register its launch configurations twice.
+  -- A second load() would add nothing (see wkddap.utils.configurations), but
+  -- there is no reason to run it.
   local loaded_actual = {}
   for _, lang in ipairs(languages) do
     local actual_lang = config.language_aliases[lang] or lang
@@ -70,7 +68,7 @@ function M.load_all(languages, custom_configs)
       if replace or not dap.configurations[lang] then
         dap.configurations[lang] = entries
       else
-        vim.list_extend(dap.configurations[lang], entries)
+        require("wkddap.utils.configurations").override(dap.configurations[lang], entries)
       end
     end
   end

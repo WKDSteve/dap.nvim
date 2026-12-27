@@ -10,6 +10,7 @@
 
 local config = require("wkddap.config")
 local executable = require("wkddap.utils.executable")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -41,7 +42,7 @@ function M.load()
     return false
   end
 
-  local configurations = {
+  local entries = {
     {
       type = "bashdb",
       request = "launch",
@@ -72,7 +73,7 @@ function M.load()
   -- fine, and refusing to offer it would be less useful than letting it fail
   -- on a shell-specific construct.
   for _, ft in ipairs({ "sh", "bash", "zsh", "ksh" }) do
-    dap.configurations[ft] = vim.deepcopy(configurations)
+    configurations.add(dap, ft, entries)
   end
 
   return true

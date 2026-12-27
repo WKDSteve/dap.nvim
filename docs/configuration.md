@@ -63,14 +63,15 @@ require("wkddap").setup({
     codelldb = { executable = { command = "/usr/local/bin/codelldb" } },
   },
 
-  -- Custom launch configurations, keyed by language (appended to defaults
-  -- unless the list also has `replace = true`, which replaces instead)
+  -- Custom launch configurations, keyed by language: added to the list, one
+  -- with a built-in's name takes its place. `replace = true` in the list
+  -- replaces the whole list instead.
   configurations = {
     go = {
       { type = "go", name = "Debug Package", request = "launch", program = "${fileDirname}" },
     },
     python = {
-      replace = true, -- discard the built-in python configurations entirely
+      replace = true, -- the python list is exactly what follows
       { type = "python", name = "Custom", request = "launch", program = "${file}" },
     },
   },

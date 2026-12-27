@@ -4,6 +4,7 @@
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
 local validation = require("wkddap.utils.validation")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -45,7 +46,7 @@ function M.load()
   end
 
   for _, lang in ipairs({ "c", "cpp" }) do
-    dap.configurations[lang] = {
+    configurations.add(dap, lang, {
       {
         name = "Launch",
         type = "codelldb",
@@ -70,7 +71,7 @@ function M.load()
         cwd = "${workspaceFolder}",
         stopOnEntry = false,
       },
-    }
+    })
   end
 
   return true
