@@ -13,6 +13,14 @@ function M.normalize(path)
   return normalize.normalize_path(path)
 end
 
+--- `normalize()` for the name of something on disk: separators only (and a
+--- leading "~/"), a `$NAME` or `%NAME%` in it stays.
+---@param path string
+---@return string normalized_path
+function M.literal(path)
+  return normalize.normalize_path(path, { literal = true })
+end
+
 --- The platform's native separators: backslashes on Windows, unchanged
 --- elsewhere. For arguments handed to a tool that insists on them (netcoredbg
 --- rejects forward-slash DLL paths) -- `normalize()` deliberately produces

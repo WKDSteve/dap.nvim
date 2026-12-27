@@ -207,3 +207,38 @@ describe("wkddap.utils.validation.parse_process_list()", function()
     assert.are.same({}, validation.parse_process_list(""))
   end)
 end)
+
+--- The prompt is pre-filled with the working directory and completes file names, so what comes back
+--- can be a real name with `$` or `%` in it. Expanding it started another program than the chosen one.
+describe("wkddap.utils.validation.program_path()", function()
+  local dir
+
+  before_each(function()
+    dir = vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
+    vim.fn.mkdir(dir, "p")
+    vim.env.DAPNVIM_SPEC_VAR = "expanded"
+  end)
+
+  after_each(function()
+    vim.env.DAPNVIM_SPEC_VAR = nil
+    vim.fn.delete(dir, "rf")
+  end)
+
+  local function touch(name)
+    local file = assert(io.open(dir .. "/" .. name, "w"))
+    file:close()
+    return dir .. "/" .. name
+  end
+
+  it("takes a file that exists under its own name, $ and % included", function()
+    for _, name in ipairs({ "a$DAPNVIM_SPEC_VAR.exe", "b%DAPNVIM_SPEC_VAR%.exe", "c d.exe" }) do
+      local path = touch(name)
+      assert.are.equal(path, validation.program_path(path))
+    end
+  end)
+
+  it("still expands a variable in a name that is not on disk as typed", function()
+    local path = dir .. "/$DAPNVIM_SPEC_VAR/app"
+    assert.are.equal(dir .. "/expanded/app", validation.program_path(path))
+  end)
+end)
