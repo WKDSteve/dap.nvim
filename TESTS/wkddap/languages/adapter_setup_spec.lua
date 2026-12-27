@@ -236,3 +236,38 @@ describe("wkddap.languages.lua launch_server()", function()
     assert.is_false((require("wkddap.languages.lua").launch_server()))
   end)
 end)
+
+--- Without a virtual environment the interpreter is looked up on PATH, and Windows has no
+--- `python3` there beyond the Store's stand-in.
+describe("wkddap.languages.python pythonPath without a virtual environment", function()
+  local venv, cross
+
+  before_each(function()
+    venv, cross = vim.env.VIRTUAL_ENV, package.loaded["lib.nvim.cross"]
+    vim.env.VIRTUAL_ENV = nil
+  end)
+
+  after_each(function()
+    vim.env.VIRTUAL_ENV = venv
+    package.loaded["lib.nvim.cross"] = cross
+    package.loaded["dap"] = nil
+    package.loaded["wkddap.languages.python"] = nil
+  end)
+
+  local function interpreter(windows)
+    package.loaded["lib.nvim.cross"] = {
+      is_windows = function()
+        return windows
+      end,
+    }
+    package.loaded["wkddap.languages.python"] = nil
+    package.loaded["dap"] = { adapters = {}, configurations = {} }
+    require("wkddap.languages.python").load()
+    return package.loaded["dap"].configurations.python[1].pythonPath()
+  end
+
+  it("is python on Windows and python3 elsewhere", function()
+    assert.are.equal("python", interpreter(true))
+    assert.are.equal("python3", interpreter(false))
+  end)
+end)

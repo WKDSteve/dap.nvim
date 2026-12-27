@@ -53,7 +53,9 @@ function M.load()
           end
           return paths.join(venv, "bin", "python")
         end
-        return "python3"
+        -- Windows installers ship no python3.exe; the `python3` on PATH there is
+        -- usually the Microsoft Store's stand-in, which starts nothing.
+        return cross.is_windows() and "python" or "python3"
       end,
     },
   }

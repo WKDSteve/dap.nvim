@@ -23,7 +23,7 @@ binary/plugin is actually available.
 | JavaScript/TypeScript | `js-debug-adapter` (`pwa-node`) | Launch + Attach (with a process picker) configs |
 | C/C++ | CodeLLDB (also registers plain `lldb`) | Prompts for the executable path |
 | Go | Delve (`dlv`) | Debug / Debug Package / Debug Test configs |
-| Python | `debugpy` | `pythonPath` resolves `$VIRTUAL_ENV` first, falls back to `python3` |
+| Python | `debugpy` | `pythonPath` resolves `$VIRTUAL_ENV` first, falls back to `python3` (`python` on Windows, where `python3` is usually the Store stand-in) |
 | Rust | CodeLLDB | Cargo-friendly; bootstraps `rustc`'s own LLDB pretty-printers via `initCommands` |
 | Zig | CodeLLDB/`lldb` | Two configs: plain launch, and "build first" which runs `zig build` before launching |
 | Assembly | GDB | NASM/GAS/AT&T filetypes, `stopAtBeginningOfMainSubprogram = false` |
