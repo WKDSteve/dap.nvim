@@ -44,6 +44,9 @@ use({
 
 ## Adapter Installation
 
+Bash debugging on Windows also needs Git for Windows: scripts run in Git Bash,
+never in the WSL `bash`.
+
 Via Mason:
 
 ```vim
