@@ -35,8 +35,9 @@
 --- answers, so the view ends up showing what the adapter reports rather than
 --- what was typed. Being byte-wise, endianness
 --- never matters for an edit; the display is the byte order in memory, bits
---- MSB-first per byte. Every successful write pushes `{ ref, offset, old, new }`
---- on a plugin-side undo stack; `undo()` writes `old` back the same way. The
+--- MSB-first per byte. Every write pushes `{ ref, offset, old, new }` on a
+--- plugin-side undo stack as it is sent (a failed one is taken off again);
+--- `undo()` writes `old` back the same way. The
 --- stack lives as long as the view; it is not the debuggee's history -- a byte
 --- the program changed in between is overwritten by an undo all the same.
 ---
@@ -80,6 +81,7 @@ local REFRESH_EVENTS = { "event_stopped", "event_memory" }
 ---@field offset integer offset from `ref`
 ---@field old integer value before the write
 ---@field new integer value written
+---@field failed? boolean the adapter refused the write
 
 ---A page to read: where it is and what the user called it.
 ---@class Dap.MemoryTarget
@@ -697,9 +699,19 @@ function M.edit(index, value, bit)
     if new == now then
       return
     end
+    -- On the stack as the write is sent, not as it answers: a `u` pressed in
+    -- between means this write.
+    local entry = { ref = base, offset = offset, old = now, new = new }
+    table.insert(state.undo, entry)
     write(state, base, offset, new, function(ok)
       if ok then
-        table.insert(state.undo, { ref = base, offset = offset, old = now, new = new })
+        return
+      end
+      entry.failed = true -- nothing to restore, also for an undo already sent
+      for i = #state.undo, 1, -1 do
+        if state.undo[i] == entry then
+          table.remove(state.undo, i)
+        end
       end
     end)
   end
@@ -780,7 +792,7 @@ function M.undo()
     return
   end
   write(state, entry.ref, entry.offset, entry.old, function(ok)
-    if not ok then
+    if not ok and not entry.failed then
       table.insert(state.undo, entry) -- keep it for another try
     end
   end)

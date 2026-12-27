@@ -292,9 +292,10 @@ Keys in the view:
 
 Edits are byte-wise, so endianness never matters for them; the display is
 the byte order in memory, bits MSB first. The undo stack is the plugin's own
-and lives as long as the view. An address prompt answered late reads from the
-session that is running then; a jump whose view was closed or whose session
-ended meanwhile shows nothing. When the session terminates, exits or
+and lives as long as the view; `u` pressed before a write was answered undoes
+that write. An address prompt answered late reads from the session that is
+running then; a jump whose view was closed or whose session ended meanwhile
+shows nothing. When the session terminates, exits or
 disconnects (or nvim-dap closes it because the adapter died), the view turns
 stale (read-only). While a new page is still being read, edits are refused.
 Full description:
