@@ -114,7 +114,33 @@ used — which is what works on a machine with no separate bashdb installed,
 Windows in particular. On Windows the script runs in Git Bash (found through
 `git`, `PATH` or Git's install folder), never in the WSL `bash`; for another
 one, such as MSYS2's, give your own configuration of the same name a
-`pathBash`.
+`pathBash`. An entry in `opts.configurations` takes the place of the built-in
+one as a whole, so it carries all its fields:
+
+```lua
+opts = {
+  configurations = {
+    sh = {
+      {
+        type = "bashdb",
+        request = "launch",
+        name = "Debug current shell script",
+        program = "${file}",
+        cwd = "${workspaceFolder}",
+        pathBash = [[C:\msys64\usr\bin\bash.exe]], -- or C:\cygwin64\bin\bash.exe
+        pathBashdb = "",
+        pathBashdbLib = "",
+        args = {},
+        env = {},
+        terminalKind = "integrated",
+      },
+    },
+  },
+}
+```
+
+`sh`, `bash`, `zsh` and `ksh` each have their own list: repeat it for the
+filetypes you debug.
 `csharp` prompts for the DLL path and resolves its adapter through Mason or
 `$PATH` rather than a fixed location.
 

@@ -502,6 +502,54 @@ describe("wkddap.memory", function()
     end)
   end)
 
+  describe("writes the adapter answers later", function()
+    local answers
+
+    before_each(function()
+      answers = {}
+      memory.open("0x404010")
+      local original = session.request
+      session.request = function(self, command, args, cb)
+        if command == "writeMemory" then
+          table.insert(self.requests, { command = command, args = args })
+          table.insert(answers, cb)
+          return
+        end
+        return original(self, command, args, cb)
+      end
+    end)
+
+    local function refuse(n)
+      answers[n]({ message = "Cannot access memory" }, nil)
+    end
+
+    local function stack()
+      return vim.tbl_map(function(e)
+        return { e.offset, e.old, e.new }
+      end, memory.state().undo)
+    end
+
+    it("keeps the order of two undos that fail", function()
+      memory.edit(1, 0x00)
+      memory.edit(2, 0x11)
+      answers[1](nil, {})
+      answers[2](nil, {})
+      memory.undo()
+      memory.undo()
+      refuse(3)
+      refuse(4)
+      assert.are.same({ { 0, 0x41, 0x00 }, { 1, 0x42, 0x11 } }, stack())
+    end)
+
+    it("undoes a later write of a byte back past one that was refused", function()
+      memory.edit(1, 0x00)
+      memory.edit(1, 0x11)
+      refuse(1)
+      answers[2](nil, {})
+      assert.are.same({ { 0, 0x41, 0x11 } }, stack())
+    end)
+  end)
+
   describe("the cell a prompt asks for", function()
     local function writes()
       return vim.tbl_filter(function(r)
@@ -703,7 +751,7 @@ describe("wkddap.memory", function()
       session:flush()
       assert.are.equal(0x00, session.mem[BASE + 256])
       assert.are.same(
-        { ref = "0x404010", offset = 256, old = 0x80, new = 0x00 },
+        { ref = "0x404010", offset = 256, old = 0x80, new = 0x00, nth = 1 },
         memory.state().undo[1]
       )
     end)

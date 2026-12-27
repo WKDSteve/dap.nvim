@@ -82,6 +82,7 @@ local REFRESH_EVENTS = { "event_stopped", "event_memory" }
 ---@field old integer value before the write
 ---@field new integer value written
 ---@field failed? boolean the adapter refused the write
+---@field nth integer place in the order the writes were sent
 
 ---A page to read: where it is and what the user called it.
 ---@class Dap.MemoryTarget
@@ -701,7 +702,8 @@ function M.edit(index, value, bit)
     end
     -- On the stack as the write is sent, not as it answers: a `u` pressed in
     -- between means this write.
-    local entry = { ref = base, offset = offset, old = now, new = new }
+    state.writes = state.writes + 1
+    local entry = { ref = base, offset = offset, old = now, new = new, nth = state.writes }
     table.insert(state.undo, entry)
     write(state, base, offset, new, function(ok)
       if ok then
@@ -711,6 +713,15 @@ function M.edit(index, value, bit)
       for i = #state.undo, 1, -1 do
         if state.undo[i] == entry then
           table.remove(state.undo, i)
+          -- A later write of this byte was sent on top of the value this one
+          -- never wrote: its undo goes back to what was there before both.
+          for j = i, #state.undo do
+            local later = state.undo[j]
+            if later.ref == entry.ref and later.offset == entry.offset then
+              later.old = entry.old
+              break
+            end
+          end
         end
       end
     end)
@@ -793,7 +804,13 @@ function M.undo()
   end
   write(state, entry.ref, entry.offset, entry.old, function(ok)
     if not ok and not entry.failed then
-      table.insert(state.undo, entry) -- keep it for another try
+      -- Kept for another try, where it was: several undos can fail, and they
+      -- answer oldest last.
+      local at = #state.undo + 1
+      while at > 1 and state.undo[at - 1].nth > entry.nth do
+        at = at - 1
+      end
+      table.insert(state.undo, at, entry)
     end
   end)
 end
@@ -892,6 +909,7 @@ local function show(session, target, window, opts, from)
       view = nil,
       pending = nil,
       seq = 0,
+      writes = 0,
     }
     current = state
     local view_mod = view_module(state)
