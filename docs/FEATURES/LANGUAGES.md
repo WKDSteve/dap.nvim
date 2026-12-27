@@ -41,6 +41,10 @@ host/port) via `ui.kit`, using nvim-dap's own
 `coroutine.wrap()`-based config resolution: the config function suspends with
 `coroutine.yield()` and the prompt's `on_submit`/`on_cancel` resumes it.
 
+The answer of the executable (or DLL) prompt is taken as it is when a file of
+that name exists, `$` and `%` included. Otherwise `~`, `$VAR` and `%VAR%` in it
+are expanded, so `$BUILD_DIR/app` still works.
+
 Cancelling the executable (or DLL) prompt, or submitting it blank, starts no
 session: the config answers `dap.ABORT` and nvim-dap reports "Run aborted".
 Cancelling the Lua attach's Host or Port prompt does the same; an emptied line
