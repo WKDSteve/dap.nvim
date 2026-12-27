@@ -19,7 +19,7 @@ binary/plugin is actually available.
 
 | Language | Adapter | Notes |
 |---|---|---|
-| Lua | OSV (`one-small-step-for-vimkind`) | Neovim-native, attach-only; `M.launch_server(port)` starts the in-process debug server (default port 8086) |
+| Lua | OSV (`one-small-step-for-vimkind`) | Neovim-native, attach-only; `M.launch_server(port)` starts the in-process debug server (default port 8086) and answers `false`, with an error, when OSV started none |
 | JavaScript/TypeScript | `js-debug-adapter` (`pwa-node`) | Launch + Attach (with a process picker) configs |
 | C/C++ | CodeLLDB (also registers plain `lldb`) | Prompts for the executable path |
 | Go | Delve (`dlv`) | Debug / Debug Package / Debug Test configs |

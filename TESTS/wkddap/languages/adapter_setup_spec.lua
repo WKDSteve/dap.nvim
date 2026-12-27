@@ -198,6 +198,7 @@ describe("wkddap.languages.lua launch_server()", function()
     package.loaded["osv"] = {
       launch = function(opts)
         received_opts = opts
+        return { host = "127.0.0.1", port = opts.port }
       end,
     }
     local lua_lang = require("wkddap.languages.lua")
@@ -211,11 +212,27 @@ describe("wkddap.languages.lua launch_server()", function()
     package.loaded["osv"] = {
       launch = function(opts)
         received_opts = opts
+        return { host = "127.0.0.1", port = opts.port }
       end,
     }
     local lua_lang = require("wkddap.languages.lua")
 
     assert.is_true((lua_lang.launch_server()))
     assert.are.same({ port = 8086 }, received_opts)
+  end)
+
+  it("reports failure when osv started no server", function()
+    -- OSV shows the reason itself (port taken, already running) and answers nothing.
+    package.loaded["osv"] = { launch = function() end }
+    assert.is_false((require("wkddap.languages.lua").launch_server()))
+  end)
+
+  it("reports failure instead of raising when osv.launch() raises", function()
+    package.loaded["osv"] = {
+      launch = function()
+        error("no server")
+      end,
+    }
+    assert.is_false((require("wkddap.languages.lua").launch_server()))
   end)
 end)
