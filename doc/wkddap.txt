@@ -112,7 +112,8 @@ packer.nvim: >lua
       enable = true,
     },
 
-    -- Whether items()/submenu() return entries for a context menu host.
+    -- Whether items()/submenu() of require("wkddap.integrations.menu")
+    -- return entries for a context menu host.
     menu = {
       enable = true,
     },
@@ -199,7 +200,14 @@ provider that was actually wired, and flags an unrecognised preference.
 5. KEYMAPS                                                          *wkddap-keymaps*
 
 Installed under the configurable prefix (default "<leader>d") when
-|wkddap-config| `keymaps.enable` is true. Full table in doc/../docs/BINDINGS.md.
+|wkddap-config| `keymaps.enable` is true. Full table in docs/BINDINGS.md.
+
+One key at a time is moved or dropped by its action name next to `enable` and
+`prefix`, e.g. `keymaps = { toggle_breakpoint = "<leader>xb", eval = false }`.
+The names are `continue`, `step_over`, `step_into`, `step_out`, `terminate`,
+`restart`, `toggle_breakpoint`, `conditional_breakpoint`, `log_point`,
+`list_breakpoints`, `toggle_ui`, `eval`, `repl`, `memory_view` and
+`memory_window`.
 
   <leader>dc    Continue
   <leader>ds    Step Over
