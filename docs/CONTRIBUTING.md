@@ -58,7 +58,9 @@ claim that name.
    with a working invocation) and `load()` (the launch configurations). Prefer
    several small named configs over one config with prompts for everything, and
    append rather than replace when a filetype already has configurations — that
-   is how the Chrome configs coexist with the Node ones.
+   is how the user's own entries survive and the Chrome configs coexist with the
+   Node ones. `require("wkddap.utils.configurations").add(dap, filetype, entries)`
+   does it; never assign `dap.configurations[filetype]`.
 2. Add the binary (and its Mason name, if Mason ships it) to
    `adapter_binaries` in `lua/wkddap/config/init.lua`, plus any aliases to
    `language_aliases`.

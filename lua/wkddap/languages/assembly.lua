@@ -3,6 +3,7 @@
 
 local paths = require("wkddap.utils.paths")
 local validation = require("wkddap.utils.validation")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -30,7 +31,7 @@ function M.load()
   end
 
   for _, ft in ipairs({ "asm", "nasm", "gas" }) do
-    dap.configurations[ft] = {
+    configurations.add(dap, ft, {
       {
         name = "Launch",
         type = "gdb",
@@ -55,7 +56,7 @@ function M.load()
         cwd = "${workspaceFolder}",
         stopAtBeginningOfMainSubprogram = false,
       },
-    }
+    })
   end
 
   return true

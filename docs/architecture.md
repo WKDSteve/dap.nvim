@@ -43,7 +43,7 @@ lua/wkddap/
                                  also hands which-key the prefix group label
     autocmds/init.lua            cursorline in the dap-ui windows
   utils/                        notify, exit code, executable/Mason path + auto-install, path
-                                 helpers, validation
+                                 helpers, validation, adding to dap.configurations
 ```
 
 lib.nvim provides notify, `cross` (platform detection, Mason `.cmd` fallback

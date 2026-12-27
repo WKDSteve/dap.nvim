@@ -2,6 +2,7 @@
 --- JavaScript/TypeScript: adapter (js-debug-adapter) + launch configurations
 
 local config = require("wkddap.config")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -59,12 +60,9 @@ function M.load()
     },
   }
 
-  -- Appended, not assigned: `browser.lua` adds its pwa-chrome entries to the
-  -- same filetype keys, and whichever of the two loads second must not drop
-  -- the other's entries.
+  -- `browser.lua` adds its pwa-chrome entries to the same filetype keys.
   for _, lang in ipairs({ "javascript", "typescript" }) do
-    dap.configurations[lang] = dap.configurations[lang] or {}
-    vim.list_extend(dap.configurations[lang], vim.deepcopy(node_configs))
+    configurations.add(dap, lang, node_configs)
   end
 
   return true

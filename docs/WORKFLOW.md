@@ -75,7 +75,9 @@ want the cursorline in every panel window, set `ui.provider = "dap-ui"`.
 
 Each language module (`lua/wkddap/languages/<lang>.lua`) ships a small,
 opinionated set of launch configs. Don't edit the plugin's files to add your
-own — `opts.configurations` appends to the built-ins per language by default:
+own. Entries you already have in `dap.configurations` stay, the built-ins come
+behind them, and on the same `name` yours wins. `opts.configurations` adds to
+the built-ins per language; an entry with a built-in's name takes its place:
 
 ```lua
 opts = {
@@ -89,7 +91,7 @@ opts = {
 ```
 
 Add `replace = true` alongside the entries in that language's table to
-discard the built-ins entirely instead of appending — useful for Python,
+replace the whole list instead of adding to it — useful for Python,
 where the single built-in "Launch file" config rarely matches a real
 project's entry point.
 

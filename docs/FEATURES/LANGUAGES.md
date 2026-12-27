@@ -104,12 +104,19 @@ is reported as a warning.
 
 ## Custom adapter/configuration overrides
 
-Per-language launch configurations can be extended or replaced entirely
-without touching a language module.
+`dap.configurations` stays yours. Entries you put there yourself are kept, the
+built-ins are added behind them, a built-in whose `name` one of yours already
+has is left out, and loading a second time adds nothing.
 
-- **Module:** `lua/wkddap/configurations/init.lua` (`load_all`)
-- **Config:** `opts.configurations` (keyed by language; append by default,
-  or set `replace = true` alongside the entries to discard the built-ins)
+`opts.configurations` extends or replaces the lists without touching a language
+module: an entry with a built-in's name takes its place, any other is added at
+the end.
+
+- **Module:** `lua/wkddap/configurations/init.lua` (`load_all`),
+  `lua/wkddap/utils/configurations.lua`
+- **Config:** `opts.configurations` (keyed by language; set `replace = true`
+  alongside the entries to replace that language's whole list, your own
+  `dap.configurations` entries included)
 - **Module:** `lua/wkddap/adapters/init.lua` (`register_all`)
 - **Config:** `opts.adapters` (keyed by nvim-dap adapter name — `codelldb`,
   `pwa-node`, `coreclr`, ... — not by language; a table is deep-merged over

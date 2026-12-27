@@ -18,6 +18,7 @@
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
 local validation = require("wkddap.utils.validation")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -50,7 +51,7 @@ function M.load()
   end
 
   for _, ft in ipairs({ "cs", "fsharp" }) do
-    dap.configurations[ft] = {
+    configurations.add(dap, ft, {
       {
         type = "coreclr",
         name = "Launch - netcoredbg",
@@ -87,7 +88,7 @@ function M.load()
           return paths.native(vim.fn.getcwd())
         end,
       },
-    }
+    })
   end
 
   return true

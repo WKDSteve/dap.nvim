@@ -4,6 +4,7 @@
 local config = require("wkddap.config")
 local cross = require("lib.nvim.cross")
 local paths = require("wkddap.utils.paths")
+local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
@@ -39,7 +40,7 @@ function M.load()
     return false
   end
 
-  dap.configurations.python = {
+  configurations.add(dap, "python", {
     {
       type = "python",
       request = "launch",
@@ -58,7 +59,7 @@ function M.load()
         return cross.is_windows() and "python" or "python3"
       end,
     },
-  }
+  })
 
   return true
 end
