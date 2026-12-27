@@ -81,4 +81,30 @@ describe("wkddap.health.check()", function()
     assert.is_false(asked)
     assert.is_truthy(table.concat(oks, "\n"):find("terminal.nvim present", 1, true))
   end)
+
+  -- nvim-dap has no version number; `focus_frame` is what 0.4.0 brought.
+  it("warns about an nvim-dap older than 0.4.0", function()
+    local orig_ok, orig_warn, lines = vim.health.ok, vim.health.warn, {}
+    vim.health.ok = function(msg)
+      lines[#lines + 1] = "ok: " .. msg
+    end
+    vim.health.warn = function(msg)
+      lines[#lines + 1] = "warn: " .. msg
+    end
+    local loaded = package.loaded["dap"]
+    local function report(dap)
+      package.loaded["dap"] = dap
+      lines = {}
+      pcall(require("wkddap.health").check)
+      return table.concat(lines, "\n")
+    end
+    local old = report({ adapters = {}, configurations = {} })
+    local current = report({ adapters = {}, configurations = {}, focus_frame = function() end })
+    package.loaded["dap"] = loaded
+    vim.health.ok, vim.health.warn = orig_ok, orig_warn
+
+    assert.is_truthy(old:find("warn: nvim-dap is older than 0.4.0", 1, true))
+    assert.is_truthy(current:find("ok: nvim-dap 0.4.0 or newer", 1, true))
+    assert.is_falsy(current:find("older than 0.4.0", 1, true))
+  end)
 end)

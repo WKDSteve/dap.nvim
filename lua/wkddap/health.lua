@@ -28,8 +28,19 @@ function M.check()
     vim.health.warn("Neovim 0.11+ recommended", { "Upgrade Neovim to 0.11+" })
   end
 
-  if pcall(require, "dap") then
+  local has_dap, dap = pcall(require, "dap")
+  if has_dap then
     vim.health.ok("nvim-dap installed")
+    -- nvim-dap carries no version number. `focus_frame` came with 0.4.0, after
+    -- the counted steps (`5<leader>ds`) this plugin relies on it for.
+    if type(dap.focus_frame) == "function" then
+      vim.health.ok("nvim-dap 0.4.0 or newer (dap.focus_frame)")
+    else
+      vim.health.warn(
+        "nvim-dap is older than 0.4.0 (no dap.focus_frame): counted steps (5<leader>ds) step once",
+        { 'Update "mfussenegger/nvim-dap"' }
+      )
+    end
   else
     vim.health.error(
       "nvim-dap (mfussenegger/nvim-dap) not found — required dependency",
