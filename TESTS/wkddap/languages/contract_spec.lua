@@ -144,9 +144,16 @@ describe("wkddap.languages.bash load(): bash/bashdb paths", function()
   after_each(function()
     package.loaded["dap"] = nil
     package.loaded["wkddap.utils.executable"] = nil
+    package.loaded["lib.nvim.cross"] = nil
   end)
 
+  -- Windows looks for Git Bash instead: bash_windows_spec.lua.
   it("resolves pathBash/pathBashdb through the memoized executable lookup", function()
+    package.loaded["lib.nvim.cross"] = {
+      is_windows = function()
+        return false
+      end,
+    }
     package.loaded["wkddap.utils.executable"] = {
       path = function(name)
         return name == "bash" and "/usr/bin/bash" or nil

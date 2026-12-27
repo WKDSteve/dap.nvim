@@ -27,7 +27,7 @@ binary/plugin is actually available.
 | Rust | CodeLLDB | Cargo-friendly; bootstraps `rustc`'s own LLDB pretty-printers via `initCommands` |
 | Zig | CodeLLDB/`lldb` | Two configs: plain launch, and "build first" which runs `zig build` before launching |
 | Assembly | GDB | NASM/GAS/AT&T filetypes, `stopAtBeginningOfMainSubprogram = false` |
-| Bash | `bash-debug-adapter` | One config shared by `sh`/`bash`/`zsh`/`ksh`; `pathBashdb` is a `bashdb` found on `PATH`, else empty so the adapter's bundled bashdb is used (`pathBashdbLib` stays empty) |
+| Bash | `bash-debug-adapter` | One config shared by `sh`/`bash`/`zsh`/`ksh`; `pathBashdb` is a `bashdb` found on `PATH`, else empty so the adapter's bundled bashdb is used (`pathBashdbLib` stays empty). On Windows `pathBash` is Git Bash, never the WSL `bash` of System32/WindowsApps; without Git for Windows a session says so and does not start |
 | C#/.NET | `netcoredbg` | Prompts for the DLL path, defaulting into `bin/Debug/`; hands netcoredbg native (backslash) paths on Windows without touching `'shellslash'` |
 | Browser | `js-debug-adapter` (`pwa-chrome`) | Attach (port 9222) + Launch configs, appended to JS/TS/JSX/TSX/Astro so the node configs are not replaced |
 

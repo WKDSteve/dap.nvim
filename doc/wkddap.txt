@@ -46,6 +46,9 @@ Depends on lib.nvim and ui.nvim (deliberate shared dependencies).
     (opt-in via ui.provider) — see |wkddap-panel-ui|
   - Optional: nvim-dap-virtual-text, which-key.nvim, mason.nvim
     (for adapter binary installation)
+  - Bash debugging on Windows: Git for Windows. Scripts run in Git Bash,
+    never in the WSL `bash`; without it a shell session says so and does not
+    start
 
 ==============================================================================
 3. INSTALLATION                                                *wkddap-installation*

@@ -111,7 +111,10 @@ configuration picker for a `.ts` file, and reading the name is how you choose.
 `bash` covers `sh`/`bash`/`zsh`/`ksh` through one configuration. `pathBashdb`
 is a `bashdb` found on `PATH`, else empty, so the adapter's bundled bashdb is
 used — which is what works on a machine with no separate bashdb installed,
-Windows in particular.
+Windows in particular. On Windows the script runs in Git Bash (found through
+`git`, `PATH` or Git's install folder), never in the WSL `bash`; for another
+one, such as MSYS2's, give your own configuration of the same name a
+`pathBash`.
 `csharp` prompts for the DLL path and resolves its adapter through Mason or
 `$PATH` rather than a fixed location.
 
