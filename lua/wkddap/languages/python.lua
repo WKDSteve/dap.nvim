@@ -9,12 +9,18 @@ local configurations = require("wkddap.utils.configurations")
 
 local M = {}
 
---- The interpreter of the virtual environment in `venv`.
+--- The interpreter of the virtual environment in `venv`. On Windows it lies in `Scripts`, in one that the Python of
+--- MSYS2 made in `bin`.
 ---@param venv string
 ---@return string
 local function venv_python(venv)
   if cross.is_windows() then
-    return paths.join(venv, "Scripts", "python.exe")
+    local python = paths.join(venv, "Scripts", "python.exe")
+    local msys = paths.join(venv, "bin", "python.exe")
+    if not vim.uv.fs_stat(python) and vim.uv.fs_stat(msys) then
+      return msys
+    end
+    return python
   end
   return paths.join(venv, "bin", "python")
 end
@@ -30,9 +36,14 @@ local function project_python()
   end
   local home = vim.fs.normalize(vim.uv.os_homedir() or "")
   for _, start in ipairs(starts) do
+    start = vim.fs.normalize(start)
+    -- `stop` is compared as text: a path typed as `c:/users/me` has to meet `C:/Users/Me`.
+    if cross.is_windows() and (start:lower() .. "/"):sub(1, #home + 1) == home:lower() .. "/" then
+      start = home .. start:sub(#home + 1)
+    end
     local found = vim.fs.find({ ".venv", "venv" }, {
       upward = true,
-      path = vim.fs.normalize(start),
+      path = start,
       stop = home,
       type = "directory",
       limit = math.huge,
