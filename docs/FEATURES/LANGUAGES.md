@@ -76,6 +76,10 @@ validates it is actually present.
    `.cmd` suffix appended on Windows (`lib.nvim.cross.is_windows()`). Checked
    with `vim.uv.fs_stat`, not `exepath`, since Mason shims aren't always on
    `$PATH`.
+   A `.cmd` in a folder whose name means something to `cmd.exe` (`max(work)`,
+   `a,b`, `x @home`) is started through an explicit `cmd.exe /d /s /c` with the
+   path escaped (`lua/wkddap/utils/shim.lua`), for `opts.adapters` too. Mason's
+   own shims still fail below a folder with `&` or `^` in its name.
 3. **Plugin-type adapters** (currently only Lua/OSV) skip binary resolution
    entirely and are validated with `pcall(require, "osv")` instead.
 

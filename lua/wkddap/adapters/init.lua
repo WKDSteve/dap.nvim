@@ -46,6 +46,12 @@ function M.register_all(languages, custom_adapters)
     end
   end
 
+  -- After the overrides, which can name such a script as well.
+  local ok_dap, dap = pcall(require, "dap")
+  if ok_dap and type(dap.adapters) == "table" then
+    require("wkddap.utils.shim").apply(dap.adapters)
+  end
+
   -- No notification. A missing adapter is not an error -- that language is
   -- simply not wired, as docs/FEATURES/LANGUAGES.md says -- and it used to be
   -- announced on EVERY startup ("12/13 adapter(s) unavailable"): the summary
