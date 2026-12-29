@@ -124,23 +124,29 @@ describe("wkddap.utils.shim on Windows: the script really runs", function()
 local root, rtp, folders = _G.arg[1], _G.arg[2], vim.json.decode(_G.arg[3])
 vim.o.runtimepath = rtp
 local shim = require("wkddap.utils.shim")
-local bad = {}
+-- All at once: one after the other they pass the ten seconds of a case on a busy machine.
+local runs, bad = {}, {}
 for _, name in ipairs(folders) do
   local command, args = shim.resolve(root .. "/" .. name .. "/adapter.cmd", { "--port", "123" })
-  local out, text, code = vim.uv.new_pipe(false), "", nil
+  local out, run = vim.uv.new_pipe(false), { name = name, text = "" }
+  runs[#runs + 1] = run
   local handle = vim.uv.spawn(command, { args = args, stdio = { nil, out, nil }, detached = true }, function(c)
-    code = c
+    run.code = c
   end)
-  local eof = handle == nil
+  run.eof = handle == nil
   if handle then
     out:read_start(function(_, data)
-      text = text .. (data or "")
-      eof = data == nil
+      run.text = run.text .. (data or "")
+      run.eof = data == nil
     end)
   end
-  vim.wait(10000, function() return eof and code ~= nil end, 5)
-  if code ~= 0 or text ~= "ran --port 123\r\n" then
-    bad[#bad + 1] = name
+end
+vim.wait(9000, function()
+  return vim.iter(runs):all(function(run) return run.eof and run.code ~= nil end)
+end, 5)
+for _, run in ipairs(runs) do
+  if run.code ~= 0 or run.text ~= "ran --port 123\r\n" then
+    bad[#bad + 1] = run.name
   end
 end
 io.stdout:write("bad=" .. vim.json.encode(bad))
