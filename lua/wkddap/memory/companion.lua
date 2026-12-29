@@ -172,7 +172,8 @@ function M.open(render, title, handlers, opts)
     return nil, err
   end
   ---@type Dap.MemoryCompanionView
-  return { handle = handle, render = render, title = title }, nil
+  local view = { handle = handle, render = render, title = title }
+  return view, nil
 end
 
 ---@param view Dap.MemoryCompanionView|nil

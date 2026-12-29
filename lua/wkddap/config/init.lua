@@ -62,7 +62,8 @@ local cfg = require("lib.lua.config").new(DEFAULTS, {
     local memory = type(opts.memory) == "table" and opts.memory or nil
     local rows = memory and memory.context_rows
     if
-      type(rows) == "number"
+      memory
+      and type(rows) == "number"
       and rows == rows
       and math.abs(rows) ~= math.huge
       and rows % 1 ~= 0

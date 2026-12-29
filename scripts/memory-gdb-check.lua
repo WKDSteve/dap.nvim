@@ -231,7 +231,8 @@ end
 ---The page index of the byte under the view's cursor.
 ---@return integer|nil
 local function cursor_byte()
-  return (require("wkddap.memory.view").cursor_byte(memory.state().view))
+  local view = memory.state().view --[[@as Dap.MemoryView]]
+  return (require("wkddap.memory.view").cursor_byte(view))
 end
 
 local rows = require("wkddap.config").get().memory.context_rows
@@ -324,7 +325,7 @@ before = #reads
 memory.jump(start_expr)
 check(
   wait(function()
-    local s = memory.state()
+    local s = memory.state() --[[@as Dap.MemoryState]]
     return s.label == start_expr and s.pending == nil and #s.bytes > 0
   end),
   "jump to " .. start_expr .. " shows bytes"
@@ -342,7 +343,7 @@ check(
     and reads[before + 2].ok,
   "context read failed, retried once at offset 0"
 )
-st = memory.state()
+st = memory.state() --[[@as Dap.MemoryState]]
 check(
   st.offset == 0 and st.error == nil and st.address == start_addr,
   "page starts at the target, no error"
@@ -380,7 +381,7 @@ if companion_mode and companion_mode ~= "" and companion_mode ~= "0" then
     setup_fail("the companion view did not open")
     return
   end
-  local h = cst.view.handle
+  local h = cst.view.handle --[[@as Lib.Companion.ProtocolHandle]]
   check(
     wait(function()
       return h:is_attached()

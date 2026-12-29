@@ -108,6 +108,7 @@ local REFRESH_EVENTS = { "event_stopped", "event_memory" }
 ---@field error string|nil
 ---@field stale boolean
 ---@field undo Dap.MemoryUndo[]
+---@field writes integer number of the newest write, the `nth` of its undo entry
 ---@field window Dap.MemoryWindow which window layer `view` belongs to
 ---@field view Dap.MemoryView|Dap.MemoryCompanionView|nil
 ---@field pending Dap.MemoryTarget|nil the page the newest read asks for, until it answers

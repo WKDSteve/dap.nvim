@@ -96,7 +96,7 @@ local function remember_line(bufnr, lnum)
     local at = release()
     -- The range is only the text: what was typed in front of it or behind it is not in there.
     local now = at and vim.api.nvim_buf_get_lines(bufnr, at[1], at[1] + 1, false)[1]
-    return now == text and at[1] + 1 or nil
+    return at and now == text and at[1] + 1 or nil
   end
 end
 

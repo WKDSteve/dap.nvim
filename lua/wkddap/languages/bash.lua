@@ -57,6 +57,7 @@ local GIT_FOLDERS = {
 ---@return string|nil bash
 local function git_bash()
   local git = executable.path("git")
+  ---@type string|false|nil
   local found = git
     and git_bash_around(vim.fs.dirname(vim.fs.normalize(git, { expand_env = false })))
   if found then
