@@ -1,6 +1,7 @@
 ---@module 'wkddap.languages.assembly'
 --- Assembly: adapter (GDB) + launch configurations (NASM/GAS via GDB)
 
+local executable = require("wkddap.utils.executable")
 local paths = require("wkddap.utils.paths")
 local validation = require("wkddap.utils.validation")
 local configurations = require("wkddap.utils.configurations")
@@ -16,7 +17,7 @@ function M.setup()
 
   dap.adapters.gdb = {
     type = "executable",
-    command = "gdb",
+    command = executable.argv({ "gdb" })[1],
     args = { "-i", "dap" },
   }
 

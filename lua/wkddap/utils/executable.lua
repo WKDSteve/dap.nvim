@@ -22,4 +22,10 @@ M.path = cross_executable.path
 --- `lib.nvim.cross.executable.mason_bin`.
 M.mason_path = cross_executable.mason_bin
 
+--- An argv whose program is safe to start. Windows (and `vim.system` with it)
+--- looks for a bare name in the current folder before PATH, so a cloned project
+--- could bring its own `rustc.exe` and have it run. Re-export of
+--- `lib.nvim.cross.executable.argv`; elsewhere the argv is unchanged.
+M.argv = cross_executable.argv
+
 return M

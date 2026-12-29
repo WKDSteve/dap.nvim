@@ -3,6 +3,7 @@
 
 local config = require("wkddap.config")
 local paths = require("wkddap.utils.paths")
+local executable = require("wkddap.utils.executable")
 local exit_code = require("wkddap.utils.exit_code")
 local validation = require("wkddap.utils.validation")
 local notify = require("wkddap.utils.notify")
@@ -102,7 +103,7 @@ function M.load()
         -- that failed -- say so, then prompt anyway.
         local spawned, err = pcall(
           vim.system,
-          { "zig", "build" },
+          executable.argv({ "zig", "build" }),
           { text = true, cwd = paths.workspace_root() },
           function(res)
             vim.schedule(function()

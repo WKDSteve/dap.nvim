@@ -5,6 +5,7 @@
 --- nvim-dap starts no session.
 
 local cross = require("lib.nvim.cross")
+local executable = require("wkddap.utils.executable")
 local exit_code = require("wkddap.utils.exit_code")
 local notify = require("wkddap.utils.notify")
 local paths = require("wkddap.utils.paths")
@@ -97,9 +98,10 @@ function M.pick_process()
     -- the UI thread for the duration of the spawn. vim.system() delivers the
     -- output via callback instead; the picker opens once it arrives.
     local argv = listing_argv()
+    local start = executable.argv(argv)
 
     if not vim.system then
-      open_picker(M.parse_process_list(table.concat(vim.fn.systemlist(argv), "\n")))
+      open_picker(M.parse_process_list(table.concat(vim.fn.systemlist(start), "\n")))
       return
     end
 
@@ -107,7 +109,7 @@ function M.pick_process()
     -- does not report that through res.code -- and a throw here would leave
     -- nvim-dap waiting on `co` forever. Same outcome as a failed listing:
     -- an empty picker, which cancels and resumes with ABORT.
-    local ok, err = pcall(vim.system, argv, { text = true }, function(res)
+    local ok, err = pcall(vim.system, start, { text = true }, function(res)
       local items = {}
       local code = exit_code(res)
       if code == 0 then

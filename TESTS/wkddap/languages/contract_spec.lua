@@ -185,6 +185,9 @@ describe("wkddap.languages.rust load(): initCommands and the sysroot cache", fun
       exists = function(_)
         return true
       end,
+      argv = function(argv)
+        return argv
+      end,
     }
     package.loaded["wkddap.utils.paths"] = {
       workspace_root = function()

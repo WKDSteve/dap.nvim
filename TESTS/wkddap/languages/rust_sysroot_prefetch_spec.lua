@@ -75,6 +75,9 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
       exists = function(_)
         return rustc_present
       end,
+      argv = function(argv)
+        return argv
+      end,
     }
     package.loaded["wkddap.utils.paths"] = {
       workspace_root = function()
