@@ -241,4 +241,15 @@ describe("wkddap.utils.validation.program_path()", function()
     local path = dir .. "/$DAPNVIM_SPEC_VAR/app"
     assert.are.equal(dir .. "/expanded/app", validation.program_path(path))
   end)
+
+  -- Explorer's "Copy as path" puts the path in quotes, with and without a blank in it.
+  it("drops the quotes of a pasted Windows path", function()
+    if vim.fn.has("win32") == 0 then
+      print("n/a  validation_spec: a quote can be part of a file name here")
+      return
+    end
+    local path = touch("my app.exe")
+    assert.are.equal(path, validation.program_path('"' .. path:gsub("/", "\\") .. '"'))
+    assert.are.equal(path, validation.program_path(' "' .. path .. '" '))
+  end)
 end)
