@@ -43,7 +43,8 @@ host/port) via `ui.kit`, using nvim-dap's own
 
 The answer of the executable (or DLL) prompt is taken as it is when a file of
 that name exists, `$` and `%` included. Otherwise `~`, `$VAR` and `%VAR%` in it
-are expanded, so `$BUILD_DIR/app` still works.
+are expanded, so `$BUILD_DIR/app` still works. On Windows the quotes around a
+path from Explorer's "Copy as path" are dropped.
 
 Cancelling the executable (or DLL) prompt, or submitting it blank, starts no
 session: the config answers `dap.ABORT` and nvim-dap reports "Run aborted".

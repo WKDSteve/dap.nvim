@@ -17,12 +17,16 @@ local M = {}
 --- The prompt is pre-filled with the working directory and completes file names,
 --- so a `$NAME` or `%NAME%` in the answer can be part of a real name. A name that
 --- is on disk is taken as it is; only otherwise is it read as typed text, with
---- `~`, `$VAR` and `%VAR%` expanded.
+--- `~`, `$VAR` and `%VAR%` expanded. On Windows the quotes around a path from
+--- Explorer's "Copy as path" are dropped: no file name can hold one there.
 ---@param input string|nil
 ---@return string|table program  the path, or nvim-dap's ABORT marker
 function M.program_path(input)
   if not input or vim.trim(input) == "" then
     return require("dap").ABORT
+  end
+  if cross.is_windows() then
+    input = input:match('^%s*"([^"]+)"%s*$') or input
   end
   local literal = paths.literal(input)
   if vim.uv.fs_stat(literal) then
