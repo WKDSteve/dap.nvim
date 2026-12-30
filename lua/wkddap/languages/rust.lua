@@ -74,7 +74,7 @@ local function lookup_sysroot(cwd, on_done)
   inflight[cwd] = lookup
   local ok, proc = pcall(
     vim.system,
-    { "rustc", "--print", "sysroot" },
+    require("wkddap.utils.start_argv")({ "rustc", "--print", "sysroot" }),
     { text = true, cwd = cwd, timeout = SYSROOT_TIMEOUT_MS },
     function(res)
       remember_sysroot(cwd, res)
