@@ -102,7 +102,7 @@ function M.load()
         -- that failed -- say so, then prompt anyway.
         local spawned, err = pcall(
           vim.system,
-          { "zig", "build" },
+          require("wkddap.utils.start_argv")({ "zig", "build" }),
           { text = true, cwd = paths.workspace_root() },
           function(res)
             vim.schedule(function()

@@ -131,7 +131,10 @@ describe("wkddap.languages.rust: sysroot lookup after :cd", function()
 
     dir_changed(dirs.b .. "/src")
     assert.are.equal(2, #procs, "the :cd starts a lookup for the new directory")
-    assert.are.same({ "rustc", "--print", "sysroot" }, procs[2].argv)
+    assert.are.same(
+      require("wkddap.utils.start_argv")({ "rustc", "--print", "sysroot" }),
+      procs[2].argv
+    )
     assert.are.equal(dirs.b .. "/src", procs[2].cwd)
     assert.is_false(rust.sysroot_settled())
 
