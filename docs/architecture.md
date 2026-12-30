@@ -58,8 +58,10 @@ break every other plugin's `require("dap")`.
 No command is ever shell-interpolated: adapter definitions and `vim.system`
 calls (e.g. `languages/zig.lua`'s `zig build` step) pass argv as a table, and
 `utils/validation.lua`'s process listing (`ps -eo pid,comm`, `tasklist` on
-Windows) is a fixed argv, not built from user input. Breakpoint conditions, log
-messages and the `program()` paths are user-supplied by design — this is a
+Windows) is a fixed argv, not built from user input. On Windows these programs
+and `gdb` are resolved on PATH first (`utils/start_argv.lua`), so that a
+`rustc.exe` a cloned project brings along is never the one that runs.
+Breakpoint conditions, log messages and the `program()` paths are user-supplied by design — this is a
 local debugger config layer, not a network-facing surface. Paths are
 normalized (`utils/paths.lua`); conditions and log messages go to nvim-dap as
 typed. `.gitattributes` pins line endings to LF so `stylua`/`luacheck`

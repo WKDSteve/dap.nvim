@@ -16,7 +16,7 @@ function M.setup()
 
   dap.adapters.gdb = {
     type = "executable",
-    command = "gdb",
+    command = require("wkddap.utils.start_argv")({ "gdb" })[1],
     args = { "-i", "dap" },
   }
 

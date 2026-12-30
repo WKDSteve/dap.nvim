@@ -144,7 +144,9 @@ describe("wkddap.languages.assembly setup(): deviates from the common gate", fun
       local assembly = require("wkddap.languages.assembly")
 
       assert.is_true((assembly.setup()))
-      assert.are.equal("gdb", package.loaded["dap"].adapters.gdb.command)
+      -- On Windows the full path, so that no gdb.exe of the current folder is meant.
+      local gdb = require("wkddap.utils.start_argv")({ "gdb" })[1]
+      assert.are.equal(gdb, package.loaded["dap"].adapters.gdb.command)
     end
   )
 end)
