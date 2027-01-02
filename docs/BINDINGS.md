@@ -67,7 +67,7 @@ Every default keymap has a 1:1 `:Dap` equivalent.
 | `:Dap log-point [message]` | Log Point (prompts if `message` omitted) |
 | `:Dap list-breakpoints` | List Breakpoints |
 | `:Dap toggle-ui` | Toggle UI (active panel UI provider) |
-| `:Dap eval` | Evaluate Expression (dap-ui: float, dap-view: watch) |
+| `:Dap eval` | Evaluate Expression, or the selection (`:'<,'>Dap eval`) (dap-ui: float, dap-view: watch) |
 | `:Dap repl` | Open REPL |
 | `:Dap memory [address-or-expression]` | Memory View (prompts if the target is omitted) |
 | `:Dap memory-window [address-or-expression]` | Memory View in a read-only companion window (prompts if the target is omitted) |

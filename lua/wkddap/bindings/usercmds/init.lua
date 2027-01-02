@@ -23,6 +23,23 @@ local function typed_text(ctx)
   return raw:match("^%s*%S+%s+(.-)%s*$") or ""
 end
 
+--- The text a range stands for: the selection when the range is the one Visual mode left, else its lines. Several
+--- lines become one, each trimmed: an expression over two lines stays one expression.
+---@param ctx table composer context
+---@return string|nil text nil without a range
+local function ranged_text(ctx)
+  local range = ctx.range
+  if range.range == 0 then
+    return nil
+  end
+  local lines = vim.api.nvim_buf_get_lines(0, range.line1 - 1, range.line2, false)
+  if vim.fn.line("'<") == range.line1 and vim.fn.line("'>") == range.line2 then
+    local selection = require("lib.nvim.buf_win_tab.selection").get_visual_selection()
+    lines = selection and selection.lines or lines
+  end
+  return (table.concat(vim.tbl_map(vim.trim, lines), " "))
+end
+
 --- Register the :Dap user command and all its subcommands.
 ---@return nil
 ---@see wkddap.bindings.keymaps
@@ -124,9 +141,10 @@ function M.setup()
       },
       {
         path = { "eval" },
-        desc = "Evaluate Expression",
-        run = function()
-          ui().eval()
+        desc = "Evaluate Expression / Selection",
+        range = true,
+        run = function(ctx)
+          ui().eval(ranged_text(ctx))
         end,
       },
       {

@@ -2,7 +2,7 @@
 -- dap.nvim/manual-checklist-run; ALL/manual-test-checklists/dap.md). Same debuggee as `dap.lua-session` (osv's server in
 -- a second Neovim, the child attaches through dap.nvim's own prompts). With the session stopped: the panel is the one
 -- window of nvim-dap-view (not nvim-dap-ui's several), `:Dap toggle-ui` closes and opens it again, `:Dap eval` adds the
--- word under the cursor to the watch list instead of opening a float, and opening and closing the panel does not touch
+-- word under the cursor, or a selection (by key and by command), to the watch list instead of opening a float, and opening and closing the panel does not touch
 -- `cursorline` (the cursorline autocmd matches nvim-dap-ui's buffers only). `ui.dap_view` reaches
 -- nvim-dap-view's setup unchanged. nvim-dap, nvim-dap-view and osv come from this machine (TESTS/sheets/_helpers.lua
 -- `add_live`): no `feature`, a skip on the hosted CI.
@@ -187,12 +187,29 @@ return {
       note = "and no float opened (that is nvim-dap-ui's way)",
     },
 
+    -- a selection: by the key, which still is in visual mode, and by the command, which has left it
+    {
+      lua = [[vim.api.nvim_set_current_win(_G.src_win)
+      vim.api.nvim_win_set_cursor(0, { 2, 12 })]],
+      note = "the cursor on the x of `local y = x * 2`",
+    },
+    { input = "vee<Space>de", note = "select `x * 2` and press the key" },
+    { wait = [[#_G.watched == 2]], timeout = 10000 },
+    { expect = [[_G.eq(_G.watched[2], "x * 2")]], note = "the key watches the selection" },
+    {
+      lua = [[vim.api.nvim_set_current_win(_G.src_win)
+      vim.api.nvim_win_set_cursor(0, { 7, 4 })]],
+      note = "the cursor on `inner(t)` of line 7",
+    },
+    { keys = "v$h:Dap eval<CR>", note = "select it and type the command: Neovim puts '<,'> in front" },
+    { wait = [[#_G.watched == 3 or vim.v.errmsg ~= ""]], timeout = 10000 },
+    { expect = [[_G.eq({ _G.watched[3], vim.v.errmsg }, { "inner(t)", "" })]], note = "the command watches the selection too" },
+
     { input = "<Space>dt", note = "terminate" },
     { wait = [[require("dap").session() == nil]], timeout = 15000 },
     { lua = "pcall(vim.fn.jobstop, _G.debuggee)" },
   },
   manual = {
     "the panel looks like nvim-dap-view's single window on a real screen (winbar, sections)",
-    "a visual selection with :Dap eval adds the selection as the watch (the key in visual mode)",
   },
 }

@@ -155,13 +155,14 @@ end
 ---@internal
 ---@param method string
 ---@param command string
-local function dap_view_call(method, command)
+---@param arg? string
+local function dap_view_call(method, command, arg)
   local dv = require("dap-view")
   if type(dv[method]) == "function" then
-    dv[method]()
+    dv[method](arg)
     return
   end
-  vim.cmd(command)
+  vim.cmd(arg and { cmd = command, args = { arg } } or command)
 end
 
 --- Toggle the panel UI of the active provider.
@@ -179,13 +180,15 @@ end
 --- Evaluate the expression under the cursor / the visual selection.
 --- nvim-dap-ui shows a floating evaluation window; nvim-dap-view has no float
 --- and instead adds the expression to its watch list.
-function M.eval()
+---@param expr? string evaluate this instead (a command has left Visual mode, so the panels would take the word under
+---the cursor)
+function M.eval(expr)
   dispatch({
     ["dap-view"] = function()
-      dap_view_call("add_expr", "DapViewWatch")
+      dap_view_call("add_expr", "DapViewWatch", expr)
     end,
     ["dap-ui"] = function()
-      require("dapui").eval()
+      require("dapui").eval(expr)
     end,
   }, "Evaluate Expression")
 end
