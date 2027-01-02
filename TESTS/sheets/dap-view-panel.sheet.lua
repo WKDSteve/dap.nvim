@@ -201,9 +201,15 @@ return {
       vim.api.nvim_win_set_cursor(0, { 7, 4 })]],
       note = "the cursor on `inner(t)` of line 7",
     },
-    { keys = "v$h:Dap eval<CR>", note = "select it and type the command: Neovim puts '<,'> in front" },
+    {
+      keys = "v$h:Dap eval<CR>",
+      note = "select it and type the command: Neovim puts '<,'> in front",
+    },
     { wait = [[#_G.watched == 3 or vim.v.errmsg ~= ""]], timeout = 10000 },
-    { expect = [[_G.eq({ _G.watched[3], vim.v.errmsg }, { "inner(t)", "" })]], note = "the command watches the selection too" },
+    {
+      expect = [[_G.eq({ _G.watched[3], vim.v.errmsg }, { "inner(t)", "" })]],
+      note = "the command watches the selection too",
+    },
 
     { input = "<Space>dt", note = "terminate" },
     { wait = [[require("dap").session() == nil]], timeout = 15000 },
