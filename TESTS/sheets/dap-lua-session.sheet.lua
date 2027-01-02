@@ -3,7 +3,8 @@
 -- child attaches through dap.nvim's "Attach to running Neovim instance" (its host and port prompts, in either
 -- order, prefilled with their defaults), <leader>db sets a breakpoint with its sign, and continue, step
 -- over/into/out, a counted step over (5<leader>ds lands five lines further, waiting for each stop), `:Dap step-over`,
--- `:Dap list-breakpoints` and terminate act on the real session. nvim-dap and osv come from this machine
+-- `:Dap list-breakpoints` and terminate act on the real session. After each stop the arrow and the highlight are read
+-- from the screen: on the stopped line, on no other. nvim-dap and osv come from this machine
 -- (TESTS/sheets/_helpers.lua `add_live`): no `feature`. Since nvim-dap counts steps itself (`vim.v.count1` in
 -- Session:_step), the counted step passes even without dap.nvim's own chain; a chain that oversteps fails it.
 return {
@@ -66,6 +67,26 @@ return {
           vim.api.nvim_input("<C-u>" .. tostring(_G.port) .. "<CR>")
         end
       end
+      -- the screen row of line `l` in the window of the debugged file: what its sign column shows, and how its empty
+      -- end is drawn (the stopped line is highlighted over its whole width)
+      vim.o.cursorline = false
+      _G.row_of = function(l)
+        local win = vim.fn.bufwinid(_G.target)
+        local row = vim.fn.screenpos(win, l, 1).row
+        return vim.trim(vim.fn.screenstring(row, 1) .. vim.fn.screenstring(row, 2)), vim.fn.screenattr(row, 60)
+      end
+      -- the arrow and the highlight are on line `l` and on no other
+      _G.drawn_at = function(l)
+        vim.cmd("redraw")
+        local _, plain = _G.row_of(17)
+        for i = 1, 16 do
+          local sign, attr = _G.row_of(i)
+          if (sign:find("→", 1, true) ~= nil) ~= (i == l) or (attr ~= plain) ~= (i == l) then
+            return false
+          end
+        end
+        return true
+      end
       _G.frame_line = function()
         local s = require("dap").session()
         return s and s.current_frame and s.current_frame.line or nil
@@ -107,11 +128,14 @@ return {
       note = "the debuggee runs the file",
     },
     { wait = [[_G.frame_line() == 6]], timeout = 30000, note = "stopped at the breakpoint" },
+    { wait = [[_G.drawn_at(6)]], timeout = 5000, note = "the arrow and the highlight are on that line alone" },
     { lua = "vim.cmd('stopinsert')" },
     { input = "<Space>ds", note = "step over" },
     { wait = [[_G.frame_line() == 7]], timeout = 15000 },
+    { wait = [[_G.drawn_at(7)]], timeout = 5000, note = "both moved, line 6 is plain again" },
     { input = "<Space>di", note = "step into inner()" },
     { wait = [[_G.frame_line() == 2]], timeout = 15000 },
+    { wait = [[_G.drawn_at(2)]], timeout = 5000, note = "both are in inner()" },
     { input = "<Space>do", note = "step out" },
     {
       wait = [[_G.frame_line() == 7 or _G.frame_line() == 8]],
@@ -128,6 +152,7 @@ return {
     },
     { lua = "vim.wait(500)" },
     { expect = [[_G.eq(_G.frame_line(), _G.from + 5)]], note = "and not more" },
+    { wait = [[_G.drawn_at(_G.from + 5)]], timeout = 5000, note = "drawn on the new line alone" },
     { keys = ":Dap step-over<CR>", note = "the command does what the key does" },
     { wait = [[_G.frame_line() == _G.from + 6]], timeout = 15000 },
     { keys = ":Dap list-breakpoints<CR>" },
@@ -143,10 +168,10 @@ return {
     { keys = ":cclose<CR>" },
     { input = "<Space>dt", note = "terminate" },
     { wait = [[require("dap").session() == nil]], timeout = 15000 },
+    { wait = [[_G.drawn_at(nil)]], timeout = 5000, note = "no line is marked any more" },
     { lua = "pcall(vim.fn.jobstop, _G.debuggee)" },
   },
   manual = {
     "<leader>dr restarts a stopped session (an attach to osv cannot be restarted the same way)",
-    "the stopped line and the sign move on a real screen while stepping",
   },
 }
