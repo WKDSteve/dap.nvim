@@ -1,7 +1,7 @@
 -- The memory view in a companion window: a second Neovim (lib.nvim.companion) shows the page dap.nvim reads from the
 -- debug session. nvim-dap and the session are stand-ins (TESTS/sheets/_nvim_dap.lua: 512 readable bytes at &buffer).
 -- The companion editor runs for real, headless (`terminal = false`, the form for scripts): a terminal window around
--- it is a GUI, kept for the manual line.
+-- it is in `dap.memory-window-live`, with a real gdb session.
 return {
   id = "dap.memory-companion",
   title = "The memory view in a companion window: a second Neovim shows the bytes of the debuggee",
@@ -50,7 +50,4 @@ return {
     },
   },
   judge = { "the companion shows the same page as the float, with the key legend under it" },
-  manual = {
-    ":Dap memory-window &buffer in a real session opens a terminal window with the page; n/p page, q closes it",
-  },
 }
